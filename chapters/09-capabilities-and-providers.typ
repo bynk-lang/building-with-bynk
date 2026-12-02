@@ -110,8 +110,10 @@ setting should fail closed, refusing every charge, rather than approve them
 all.
 
 `Secrets.get` reads a value by name from the Worker's environment, and returns
-an `Option`, so a missing value is something the provider has to handle, not
-an `undefined` that turns up later. It is the same environment a `Bearer`
+an `Option` of a `Secret`, so a missing value is something the provider has to
+handle, not an `undefined` that turns up later. A `Secret` is not a `String`:
+it can't be printed, interpolated or compared with `==`, so the provider asks
+it `s.matches("fake")` instead. It is the same environment a `Bearer`
 actor's `secret = "…"` reads, through one door.
 
 #lead-in[
@@ -204,8 +206,8 @@ see every call made to one:
   lang: "bynk",
 )
 
-The first two cases `stub` `Secrets.get`, so the provider sees `"fake"` without
-any environment at all. The third stubs nothing: in a test a secret that
+The first two cases `stub` `Secrets.get`, so the provider sees a
+`Secret.of("fake")` without any environment at all. The third stubs nothing: in a test a secret that
 isn't stubbed isn't there, so the provider fails closed, and `expect
 Secrets.get called once with name == "PAYMENTS_PROCESSOR"` checks which
 setting it looked for.

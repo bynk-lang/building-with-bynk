@@ -2,7 +2,7 @@ suite shop.payments as system {
 	uses shop.values
 
 	case "the fake processor, switched on by a stub" {
-		stub Secrets.get("PAYMENTS_PROCESSOR") returns Some("fake")
+		stub Secrets.get("PAYMENTS_PROCESSOR") returns Some(Secret.of("fake"))
 		let r <- shop.payments.authorise(
 			orderIdFrom("o1"),
 			2500

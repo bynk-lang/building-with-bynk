@@ -1,13 +1,13 @@
 suite shop.payments
 
 consumes shop.gateway { GatewayError, Gateway }
-consumes bynk { Secrets }
+consumes bynk { Secret, Secrets }
 
 // The fake processor: what `bynk dev` and the end-to-end scenarios run
 // with.
 
 case "a charge within the limit is approved" {
-	stub Secrets.get("PAYMENTS_PROCESSOR") returns Some("fake")
+	stub Secrets.get("PAYMENTS_PROCESSOR") returns Some(Secret.of("fake"))
 	let r <- authorise.call(
 		orderIdFrom("o1"),
 		2500
@@ -17,7 +17,7 @@ case "a charge within the limit is approved" {
 }
 
 case "a charge over 1,000.00 is declined" {
-	stub Secrets.get("PAYMENTS_PROCESSOR") returns Some("fake")
+	stub Secrets.get("PAYMENTS_PROCESSOR") returns Some(Secret.of("fake"))
 	let r <- authorise.call(
 		orderIdFrom("o1"),
 		100001
@@ -26,7 +26,7 @@ case "a charge over 1,000.00 is declined" {
 }
 
 case "the limit itself is approved" {
-	stub Secrets.get("PAYMENTS_PROCESSOR") returns Some("fake")
+	stub Secrets.get("PAYMENTS_PROCESSOR") returns Some(Secret.of("fake"))
 	let r <- authorise.call(
 		orderIdFrom("o1"),
 		100000

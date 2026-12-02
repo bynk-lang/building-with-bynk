@@ -41,7 +41,7 @@ provides Processor = CardProcessor given Gateway, Logger, Secrets {
 	) -> Effect[Result[String, PayError]] {
 		let which <- Secrets.get("PAYMENTS_PROCESSOR")
 		match which {
-			Some("fake") => fakeCharge(reference, cents),
+			Some(s) if s.matches("fake") => fakeCharge(reference, cents),
 			_ => {
 				let r <- Gateway.authorise(reference, cents)
 				match r {

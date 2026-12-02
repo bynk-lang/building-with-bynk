@@ -14,7 +14,7 @@
 # exactly. Anything before that line is the compile step's and is not quoted.
 #
 # A project whose adapter binding is TypeScript can also test the binding as
-# TypeScript, in tests/bindings/*.test.cjs, against the out-js/ build that
+# TypeScript, in tests/bindings/*.test.cjs, against the out/out-js/ build that
 # `bynk test` leaves behind. Those run with `node --test` after the suite
 # passes.
 #

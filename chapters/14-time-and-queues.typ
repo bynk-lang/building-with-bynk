@@ -149,19 +149,19 @@ one is five minutes away.#footnote[
   The Bynk Book, “Run a task on a schedule”.
 ]
 
-The one parameter is the time the run was _scheduled_ for, in epoch
-milliseconds. The cutoff is measured from that, not from `Clock.now()`. A run
+The one parameter is the time the run was _scheduled_ for, as an `Instant`.
+The cutoff is measured from that, not from `Clock.now()`. A run
 that starts late, because Cloudflare was busy, releases exactly the holds an
 on-time run would have, and a test can say which time it is without stubbing
 the clock.
 
 #lead-in[
-The parameter has to be an `Int`. Ask for an `Instant` and the compiler
-refuses:
+The parameter has to be an `Instant`. Ask for the time as an `Int` of epoch
+milliseconds, as older releases took it, and the compiler refuses:
 ]
 
 #code-listing(
-  [A sweeper that takes an `Instant`],
+  [A sweeper that takes an `Int`],
   source-lines(
     "../snippets/chapter-14/instant-param/src/shop/inventory.bynk",
     209,
@@ -171,11 +171,11 @@ refuses:
 )
 
 #compiler-message[
-[bynk.cron.bad_params] Error: an `on cron` parameter must be `Int` (the
-scheduled time in epoch milliseconds), got `Instant`
+[bynk.cron.bad_params] Error: an `on schedule` parameter must be `Instant` (the
+scheduled time) or `CronSchedule` (the schedule that fired), got `Int`
 ]
 
-The sweeper wraps it itself, with `Instant.fromEpochMillis(at)`.
+Where the body needs the number, `at.toEpochMillis()` gives it.
 
 #lead-in[
 The schedule is on the handler, and the compiler writes it into the
@@ -225,8 +225,8 @@ A test runs a cron handler with `.schedule`, naming the schedule and the time:
   [The sweeper, under test],
   source-lines(
     "../snippets/chapter-14/shop/tests/shop/inventory.bynk",
-    99,
-    126,
+    101,
+    133,
   ),
   lang: "bynk",
 )
@@ -251,7 +251,7 @@ The inventory consumes that queue:
 
 #code-listing(
   [Deliveries, from the warehouse],
-  source-lines(inventory, 239, 260),
+  source-lines(inventory, 239, 264),
   lang: "bynk",
 )
 
@@ -288,8 +288,8 @@ A test sends a message with `.message`:
   [Deliveries, under test],
   source-lines(
     "../snippets/chapter-14/shop/tests/shop/inventory.bynk",
-    129,
-    146,
+    135,
+    161,
   ),
   lang: "bynk",
 )
@@ -325,8 +325,9 @@ and an authorised card, until the authorisation lapses on the processor's
 side.
 
 And a message that never fits `Delivery` is retried until the queue gives up.
-Where it goes then is the queue's dead-letter setting, which is configured in
-Cloudflare, not in Bynk.
+Where it goes then is the consumer's `delivery { deadLetter: ... }` setting,
+which names a dead-letter queue to keep it in. Without one the compiler warns,
+because Cloudflare deletes the message once its retries are spent.
 
 == Where this leaves the shop <ix-guide-14-where-this-leaves-the-shop>
 

@@ -228,10 +228,10 @@ service api from http {
 										}
 									},
 									Ok(_) => {
-										-- `Err`: the sweeper released the hold while the
-										-- payment was taken, so the stock may be someone
-										-- else's by now. The authorisation should be
-										-- voided too; the gateway has no void yet.
+										// `Err`: the sweeper released the hold while the
+										// payment was taken, so the stock may be someone
+										// else's by now. The authorisation should be
+										// voided too; the gateway has no void yet.
 										let sold <- Stock.commit(
 											body.sku,
 											id

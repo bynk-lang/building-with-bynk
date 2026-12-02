@@ -227,6 +227,10 @@ replay() {
     fi
     body="$work/body"
     : >"$body"
+    # An event reaches its subscriber through a queue, a moment after the
+    # request that emitted it answers, so a project of several contexts waits
+    # before each request for the previous one's events to land.
+    [ "${QUOTED_CONTEXTS:-1}" -le 1 ] || sleep 2
     code="$(curl -sS --max-time 30 -o "$body" -w '%{http_code}' "${args[@]}" 2>&1)"
     actual="$code"
     [ ! -s "$body" ] || actual+=" $(cat "$body")"
@@ -273,7 +277,7 @@ while IFS=$'\t' read -r t k p w; do
     fail=1
     continue
   fi
-  report="$(replay "$SNIPPETS/$t" "$port")"
+  report="$(QUOTED_CONTEXTS="$contexts" replay "$SNIPPETS/$t" "$port")"
   stop_server
 
   n="$(printf '%s\n' "$report" | sed -n 's/^requests=//p')"

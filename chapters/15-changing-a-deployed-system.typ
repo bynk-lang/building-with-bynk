@@ -247,10 +247,10 @@ change much better than it _manages_ it.
   release-and-reject compensation safe across a crash.#footnote[
     The Bynk Book, “Versioning & roadmap”.
   ]
-- *Delivery you can rely on.* Events are delivered once, inside the
-  emitting request, with no retry (chapter 13). `Idempotency` is durable on
-  Cloudflare, so a duplicate is caught, but nothing redelivers an event that
-  was lost. Retries are named as future work.
+- *Delivery you can replay.* Events are delivered at least once, through a
+  queue per subscriber, with retries and a dead-letter queue (chapter 13).
+  A duplicate is caught, and a failure is kept for redrive. What is missing
+  is the log: an event a subscriber never received can't be sent again.
 
 == What it costs <ix-guide-15-what-it-costs>
 
