@@ -1,16 +1,16 @@
-$ curl -X PUT localhost:8788/stock/widget -d '{"qty":10}' \
+$ curl -X PUT localhost:8788/stock/widget --json '{"qty":10}' \
     -H "Authorization: Bearer $ROOT"
 200 10
 
 $ curl -X PUT localhost:8788/orders/o1 \
     -H "Authorization: Bearer $ALICE" \
-    -d '{"sku":"widget","qty":3,"cents":2500}'
+    --json '{"sku":"widget","qty":3,"cents":2500}'
 201 {"id":"o1","status":"placed","owner":"alice","sku":"widget",
     "qty":3,"cents":2500}
 
 $ curl -X PUT localhost:8788/orders/o2 \
     -H "Authorization: Bearer $ALICE" \
-    -d '{"sku":"widget","qty":1,"cents":200000}'
+    --json '{"sku":"widget","qty":1,"cents":200000}'
 422 {"error":"payment declined"}
 
 $ curl localhost:8788/stock/widget -H "Authorization: Bearer $ALICE"

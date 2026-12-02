@@ -224,9 +224,9 @@ on-time one would have.
 ---
 service sweeper from cron {
 	on schedule("*/5 * * * *") (
-		at: Int
+		at: Instant
 	) -> Effect[Result[(), String]] given Logger {
-		let cutoff = Instant.fromEpochMillis(at) - holdFor()
+		let cutoff = at - holdFor()
 		let skus <- Catalogue("all").all()
 		let units <- skus.foldEff(0, (n, sku) => {
 			let u <- Inventory(sku).releaseStale(cutoff)
@@ -252,7 +252,11 @@ queue delivers at least once and retries a message that fails, so the
 inventory counts a delivery by its id and never stocks it twice.
 ---
 service deliveries from queue("stock-deliveries") {
-	on message(d: Delivery) -> Effect[QueueResult] {
+	delivery {
+		deadLetter: "stock-deliveries-dlq",
+	}
+
+	on message(d: Delivery) -> Effect[QueueResult] by Producer {
 		let _ <- Catalogue("all").add(d.sku)
 		let _ <- Inventory(d.sku).receive(d.id, d.qty)
 		Ack

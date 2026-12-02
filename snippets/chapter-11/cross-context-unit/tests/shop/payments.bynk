@@ -1,12 +1,12 @@
 suite shop.payments
 
 consumes shop.gateway { GatewayError, Gateway }
-consumes bynk { Secrets }
--- The fake processor: what `bynk dev` and the end-to-end scenarios run
--- with.
+consumes bynk { Secret, Secrets }
+// The fake processor: what `bynk dev` and the end-to-end scenarios run
+// with.
 
 case "a charge within the limit is approved" {
-	stub Secrets.get("PAYMENTS_PROCESSOR") returns Some("fake")
+	stub Secrets.get("PAYMENTS_PROCESSOR") returns Some(Secret.of("fake"))
 	let r <- authorise.call(
 		orderIdFrom("o1"),
 		2500
@@ -16,7 +16,7 @@ case "a charge within the limit is approved" {
 }
 
 case "a charge over 1,000.00 is declined" {
-	stub Secrets.get("PAYMENTS_PROCESSOR") returns Some("fake")
+	stub Secrets.get("PAYMENTS_PROCESSOR") returns Some(Secret.of("fake"))
 	let r <- authorise.call(
 		orderIdFrom("o1"),
 		100001
@@ -25,7 +25,7 @@ case "a charge over 1,000.00 is declined" {
 }
 
 case "the limit itself is approved" {
-	stub Secrets.get("PAYMENTS_PROCESSOR") returns Some("fake")
+	stub Secrets.get("PAYMENTS_PROCESSOR") returns Some(Secret.of("fake"))
 	let r <- authorise.call(
 		orderIdFrom("o1"),
 		100000
@@ -33,8 +33,8 @@ case "the limit itself is approved" {
 	expect r is Ok(_)
 }
 
--- The real processor, through the `shop.gateway` adapter, stubbed at its
--- seam.
+// The real processor, through the `shop.gateway` adapter, stubbed at its
+// seam.
 
 case "without the fake, a charge goes to the gateway" {
 	stub Gateway.authorise(_, _) returns Ok("auth_123")
@@ -87,9 +87,9 @@ case "a declined payment records nothing" {
 	expect p.status == "unknown"
 }
 
--- The processor's webhooks. At this tier the signature is given, not
--- checked; e2e/scenarios.sh signs real requests, and sends forged and
--- stale ones.
+// The processor's webhooks. At this tier the signature is given, not
+// checked; e2e/scenarios.sh signs real requests, and sends forged and
+// stale ones.
 
 case "a capture notice moves an authorised payment on" {
 	let _ <- Payment("auth_1").authorised("o1", 2500)

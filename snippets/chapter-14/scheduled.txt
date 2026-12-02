@@ -1,4 +1,4 @@
-$ curl -X PUT localhost:8789/stock/widget -d '{"qty":10}' \
+$ curl -X PUT localhost:8789/stock/widget --json '{"qty":10}' \
     -H "Authorization: Bearer $ROOT"
 200 10
 

@@ -2,23 +2,44 @@ durable object Inventory (sqlite; advisory — Cloudflare reconciles it)
 secret set BYNK_CALL_FROM_SHOP__ORDERS (managed)
 deploy shop-inventory
 d1 create shop-ledger-idempotency (D1_IDEMPOTENCY)
-d1 migrate shop-ledger-idempotency (2 files; pending ones applied before the push)
+d1 migrate shop-ledger-idempotency (2 files; pending ones applied before the
+    push)
+event queue create bynk-dl-shop-ledger-oncancelled-94534de7 (event dead
+    letters)
+event queue create bynk-dl-shop-ledger-onplaced-e91037e4 (event dead letters)
+event queue create bynk-ev-shop-ledger-oncancelled-94534de7 (event delivery)
+event queue create bynk-ev-shop-ledger-onplaced-e91037e4 (event delivery)
 durable object Books (sqlite; advisory — Cloudflare reconciles it)
+trigger queue consumer bynk-ev-shop-ledger-oncancelled-94534de7
+trigger queue consumer bynk-ev-shop-ledger-onplaced-e91037e4
 secret set AUTH_JWT_SECRET (declared)
 secret set BYNK_CALL_FROM_SHOP__ORDERS (managed)
 deploy shop-ledger
 durable object Payment (sqlite; advisory — Cloudflare reconciles it)
-secrets incomplete shop-payments (reads at least one name the compiler
-    cannot see)
+secrets incomplete shop-payments (reads at least one name the compiler cannot
+    see)
 secret set PAYMENTS_PROCESSOR (read)
 secret set PAYMENTS_WEBHOOK_SECRET (declared)
 secret set BYNK_CALL_FROM_SHOP__ORDERS (managed)
 deploy shop-payments
+event queue create bynk-ev-shop-ledger-oncancelled-94534de7 (event delivery)
+event queue create bynk-ev-shop-ledger-onplaced-e91037e4 (event delivery)
 durable object Order (sqlite; advisory — Cloudflare reconciles it)
-durable object __EventsFanout (sqlite; advisory — Cloudflare reconciles it)
 secret set AUTH_JWT_SECRET (declared)
 secret set BYNK_CALL_TO_SHOP__INVENTORY (managed)
 secret set BYNK_CALL_TO_SHOP__LEDGER (managed)
 secret set BYNK_CALL_TO_SHOP__PAYMENTS (managed)
 deploy shop-orders
 order shop-inventory → shop-ledger → shop-payments → shop-orders
+bynk: note: on Workers Free, event delivery is capped by the Queues allowance
+    (10,000 operations a day) at about 3,300 deliveries a day; past it, sends
+    fail and deliveries wait for 00:00 UTC, and Free keeps undelivered events
+    for 1 day at most (14 days on paid plans), so a wait may drop events, so
+    production event workloads need Workers Paid; the deploy creates every
+    event queue with a 14-day message retention, or 1 day where Workers Free
+    refuses 14
+bynk: note: the plan's `create` and `reuse` lines are what `bynk.deploy.lock`
+    records, not checked against the account; set CLOUDFLARE_API_TOKEN and
+    CLOUDFLARE_ACCOUNT_ID to check the plan against the account: an API token
+    that can read the account's KV, R2, D1, Queues and Vectorize and the
+    account it belongs to

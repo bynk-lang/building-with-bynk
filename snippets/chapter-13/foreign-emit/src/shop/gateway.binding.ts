@@ -35,18 +35,20 @@ export class HttpGateway implements Gateway {
     cents: number,
   ): Promise<Result<string, GatewayError>> {
     const key = await this.deps.Secrets.get("PAYMENTS_API_KEY");
-    if (key.tag !== "Some" || key.value === "") {
+    if (key.tag !== "Some" || key.value.reveal() === "") {
       return Err(GatewayError.Unavailable);
     }
     const url = await this.deps.Secrets.get("PAYMENTS_API_URL");
     const base =
-      url.tag === "Some" && url.value !== "" ? url.value : DEFAULT_API_URL;
+      url.tag === "Some" && url.value.reveal() !== ""
+        ? url.value.reveal()
+        : DEFAULT_API_URL;
 
     const res = await this.deps.Fetch.send({
       method: Method.Post,
       url: `${base.replace(/\/+$/, "")}/v1/authorisations`,
       contentType: Some("application/json"),
-      authorization: Some(`Bearer ${key.value}`),
+      authorization: Some(key.value.bearer()),
       headers: new Map([["idempotency-key", reference]]),
       body: Some(
         JSON.stringify({ amount: cents, currency: "gbp", reference }),

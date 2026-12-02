@@ -1,5 +1,8 @@
 version = 1
 
+[environments.default.event_consumers]
+shop-ledger = ["bynk-ev-shop-ledger-oncancelled-94534de7", "bynk-ev-shop-ledger-onplaced-e91037e4"]
+
 [environments.default.workers.shop-inventory]
 deployed = true
 

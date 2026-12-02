@@ -1,9 +1,9 @@
 suite shop.payments
 
-consumes bynk { Secrets }
+consumes bynk { Secret, Secrets }
 
 case "a charge within the limit is approved" {
-	stub Secrets.get("PAYMENTS_PROCESSOR") returns Some("fake")
+	stub Secrets.get("PAYMENTS_PROCESSOR") returns Some(Secret.of("fake"))
 	let r <- authorise.call(
 		orderIdFrom("o1"),
 		2500
@@ -12,7 +12,7 @@ case "a charge within the limit is approved" {
 }
 
 case "a charge over 1,000.00 is declined" {
-	stub Secrets.get("PAYMENTS_PROCESSOR") returns Some("fake")
+	stub Secrets.get("PAYMENTS_PROCESSOR") returns Some(Secret.of("fake"))
 	let r <- authorise.call(
 		orderIdFrom("o1"),
 		100001

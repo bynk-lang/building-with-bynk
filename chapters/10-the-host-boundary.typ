@@ -103,7 +103,7 @@ The binding implements `Gateway` in TypeScript:
 
 #code-listing(
   [`gateway.binding.ts`, the class],
-  source-lines(binding, 21, 68),
+  source-lines(binding, 21, 70),
   lang: "typescript",
 )
 
@@ -303,7 +303,7 @@ an adapter's real binding, with its own capabilities taking the test doubles,
 but a binding is TypeScript, and its own edge cases (a `402`, a body that
 isn't JSON) are easiest to pin down in TypeScript. So the binding has tests of
 its own, run with Node against the JavaScript that `bynk test` leaves in
-`out-js/`.
+`out/out-js/`.
 
 #lead-in[
 They build the class with fake `Fetch` and `Secrets`, which the binding's

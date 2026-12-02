@@ -42,10 +42,11 @@ it, remembering which messages it has already counted:
 )
 
 This is a reasonable design, and the queue retries a message whose consumer
-fails, which the Bynk version below doesn't do yet. But the message's shape is
-a type each Worker declares for itself, the queue is configured in both
-Workers' `wrangler.toml`, and nothing checks that the ledger understands what
-orders sends. Add a field on one side and the other finds out in production.
+fails. But the message's shape is a type each Worker declares for itself, the
+queue is configured in both Workers' `wrangler.toml`, and nothing checks that
+the ledger understands what orders sends. Add a field on one side and the
+other finds out in production. The Bynk version below is this same design,
+with the compiler writing both halves.
 
 == An event is a fact <ix-guide-13-an-event-is-a-fact>
 
@@ -178,16 +179,17 @@ the ledger is on 8788 and orders moves up to 8789:
   breakable: true,
 )
 
-The books count the order as soon as it is placed, and take it off when it is
-cancelled. A customer without the `admin` claim is `403`.
+The books count the order a moment after it is placed, and take it off when it
+is cancelled; the transcript waits for each delivery before it asks. A
+customer without the `admin` claim is `403`.
 
 == What delivery means <ix-guide-13-what-delivery-means>
 
-The books were up to date by the next request, and the emitted code shows why.
+The books were up to date a moment later, and the design shows why.
 
 #lead-in[
-After a handler's body has run, orders hands its events to the context's
-fan-out, a Durable Object the compiler adds, and waits for it:
+After a handler's body has run, orders hands its events to a dispatcher the
+compiler adds, which sends each one to the queue of every subscriber:
 ]
 
 #code-listing(
@@ -196,68 +198,33 @@ fan-out, a Durable Object the compiler adds, and waits for it:
   lang: "typescript",
 )
 
-The fan-out calls each subscriber's Worker through a Service Binding, signing
-each delivery with the key for that pair of contexts, as a call between them
-is signed, and catches any failure. Three things follow, and none of them is
-obvious from the source.
+Each `from Events(E)` service gets an event queue of its own, which the
+compiler owns, and its Worker consumes it. The message is signed with the key
+for that pair of contexts, as a call between them is signed, and the
+subscriber's Worker verifies it, claims the event's id, runs the handler, and
+retries a handler that faults before dead-lettering it. Three things follow,
+and none of them is obvious from the source.
 
-- *Delivery happens inside the request.* The `PUT` that places an order
-  doesn't answer until the ledger has counted it. A slow subscriber makes
-  ordering slow, though a failing one doesn't make it fail.
-- *Delivery is attempted once.* If the ledger's Worker answers with an error,
-  or can't be reached, the fan-out logs `EventsFanout delivery failed`, with
-  the event and the subscriber, and moves on. There is no retry and no log to
-  replay from. The order is placed and the books miss it.
+- *Orders waits for the hand-off, not for the ledger.* The `PUT` that places
+  an order answers once the event is on the ledger's queue. A slow or failing
+  subscriber doesn't slow or fail the order, but it also means the books may
+  not have counted it yet when the `PUT` returns.
+- *Delivery is at least once.* A faulting handler is run again, three times by
+  default, and then the message goes to a dead-letter queue of its own, which
+  Bynk creates and a person can read and redrive. A subscriber's
+  `delivery { }` section tunes the retries.
 - *`Idempotency` is only as durable as its provider.* On Cloudflare it is
   backed by D1, so claims survive an isolate being recycled and are shared
   between isolates. Under `bynk dev` on Node, and in the browser, it is in
   memory, and a restart forgets every claim.
 
-So the shop's claim guards against the duplicate deliveries that the design's
-at-least-once guarantee allows. The failure delivery actually has today is a
-missed event, and that one is logged rather than prevented. Both are named in
-the events guide's account of what Bynk's events don't yet give you.
-
-`claim` makes the ledger's guard sound, but it does not make the books
-complete. A ledger that had to be right would also need a way to replay what
-it missed. This one is a running total for the shop's staff, and it can afford
-to be approximately right.
-
-== Testing it <ix-guide-13-testing-it>
-
-#lead-in[
-The books are an agent, so they are tested like one, and a subscriber is
-given an event with `.event`:
-]
-
-#code-listing(
-  [The ledger's suite],
-  read("../snippets/chapter-13/shop/tests/shop/ledger.bynk"),
-  lang: "bynk",
-  breakable: true,
-)
-
-`OnPlaced.event(e, env)` delivers `e` through the subscriber's generated
-handler, the path the fan-out uses, so a pattern filter or a `via schema(N)`
-on the subscription would apply. The envelope is the test's to choose, and
-delivering the same one twice is exactly the duplicate the dedup is for.
-
-The ledger's suite runs in process, so its `Idempotency` is the test double,
-which remembers for the length of the case. That is why the case passes: it
-checks the subscriber's logic, not the provider, which on Cloudflare is D1.
-
-#code-listing(
-  [The suites, run],
-  read("../snippets/chapter-13/test-run.txt"),
-  lang: "text",
-  breakable: true,
-)
-
-On some Node 22 releases the `system` case also makes Node print an
-`ExperimentalWarning` about its built-in SQLite, with a process id in it. It
-comes from Node, not from Bynk, and the transcript leaves it out.
-
-== Deploying it <ix-guide-13-deploying-it>
+The subscriber's Worker already skips an event id it has seen, so a redelivery
+doesn't double-apply, and the shop's `claim` is the same guard written where
+the handler can see it, which an effectful subscriber on the Bundle target
+still wants. What delivery doesn't give you is a log to replay from, so a
+ledger that had to be right would need another way to recover what it missed.
+This one is a running total for the shop's staff, and it can afford to be
+approximately right.
 
 #lead-in[
 Chapter 12 deployed three Workers. Now there are four:
@@ -273,21 +240,25 @@ Chapter 12 deployed three Workers. Now there are four:
 The ledger is the first context here to need a database of its own. Its
 `Idempotency` is backed by D1 on Cloudflare, so the plan creates one, named
 for the ledger, and applies its two migrations before the Worker is pushed.
-The ledger deploys before orders, because orders delivers events to it
-through a Service Binding, so orders binds to the ledger. The ledger's
-`consumes shop.orders` is there only to name the events, and a context that
-only subscribes gets no binding back, so there is no cycle. Orders gains a
-key for the ledger, `BYNK_CALL_TO_SHOP__LEDGER`, which signs each delivery,
-and a second Durable Object, `__EventsFanout`, the fan-out the compiler
-added. A context that subscribes to another's events _and_ calls its
-services would be a cycle, and `bynk deploy` would refuse it, naming the
-cause.
+Each of the ledger's two subscribers gets an event queue and a dead-letter
+queue, created before the ledger is pushed, and the ledger's Worker is
+registered as the consumer of the event queues. The ledger deploys before
+orders, because a message waits in a queue only as long as its retention, and
+the compiler won't let orders send to a queue nothing consumes yet. Orders
+creates nothing of its own for them: it only sends, so the plan names the
+queues again under it. The ledger's `consumes shop.orders` is there only to
+name the events, and a context that only subscribes gets no binding back.
+Orders gains a key for the ledger, `BYNK_CALL_TO_SHOP__LEDGER`, which signs
+each delivery. The note at the end of the plan is about cost: on Workers Free
+the queues' daily allowance caps delivery, so a production event workload
+wants Workers Paid.
 
 == What it costs <ix-guide-13-what-it-costs>
 
 An event decouples the emitter from its listeners, and that cuts both ways.
 Orders can't tell whether the ledger counted an order, and nothing reconciles
-the two. If the books are wrong, the evidence is a log line in the fan-out.
+the two. If the books are wrong, the evidence is a message in the ledger's
+dead-letter queue.
 
 Ordering holds within one handler's emissions, and across one agent's
 successive calls, but not across concurrent requests. A customer who cancels
@@ -296,8 +267,8 @@ cancellation first, and the books would dip below zero for a moment. The
 ledger doesn't refuse that with an invariant, because refusing the
 cancellation would lose it.
 
-And delivery itself is thinner than the design: one attempt. The
-hand-written queue at the start of the chapter has retries.
+And there is still no log to replay from. A dead-lettered event can be
+redriven by hand, but an event the ledger never received can't be reconstructed.
 
 == Where this leaves the shop <ix-guide-13-where-this-leaves-the-shop>
 
