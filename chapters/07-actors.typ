@@ -72,8 +72,11 @@ identity, typed as `CustomerId`, a non-empty string, so a token with an empty
 ]
 
 `Admin` is a _refinement_ of `Customer`: a customer whose verified token also
-carries a truthy `admin` claim. An admin is a customer, with a customer's
-identity, and can go anywhere a customer can.
+carries an `admin` claim that is the JSON boolean `true`. The `where` clause is
+an ordinary `Bool` expression over the token's claims, and `getBool` answers
+`None` for a claim that is missing or isn't a boolean, so the string `"true"`
+doesn't pass. An admin is a customer, with a customer's identity, and can go
+anywhere a customer can.
 
 Everything the TypeScript helper did by hand now happens at the boundary,
 before a handler runs. The signature is checked in constant time, the expiry
@@ -97,9 +100,10 @@ order remembers whose it is:
 )
 
 The `PUT` handler is `by c: Customer`, and opens the order with
-`c.identity`. `c` is all a handler gets: it can read `c.identity`, and it can't
-build a `Customer`, change one, or reach the token's other claims. So a
-handler can't be called "as" a customer except by a caller who proved it.
+`c.identity`. `c` is all a handler gets: it can read `c.identity` and the
+verified token's claims, as `c.claims`, and it can't build a `Customer` or
+change one. So a handler can't be called "as" a customer except by a caller who
+proved it.
 
 #lead-in[
 Looking up and cancelling an order need the same customer:
@@ -252,8 +256,10 @@ you want the `Oidc` actor, which this book leaves to the Book. Whatever
 issues the tokens, though, is still yours: Bynk verifies them, and doesn't
 sign them in.
 
-Claims are untyped, so a refinement's predicate is a small closed set:
-`hasClaim`, `claimEquals`, and the boolean operators. Rules that need more
+Claims are untyped, so a predicate has to ask for each one by name and by
+shape: `getBool` for a boolean, `get` for a string, `getList` for a list of
+strings, or `has` for presence alone. A number or an object has no reader. And a
+misspelt claim name still compiles, and refuses everyone. Rules that need more
 than the token, such as "an administrator of this store", belong in the
 handler, as the owner check does.
 

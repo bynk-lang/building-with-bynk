@@ -82,7 +82,7 @@ the issue, as `brief.md` asks.
 
 7. **Actors**
    `Customer` (`Bearer`, identity `CustomerId`) and `Admin = Customer where
-   hasClaim("admin")`; `401` vs `403`; the order records its owner and
+   claims.getBool("admin") == Some(true)`; `401` vs `403`; the order records its owner and
    `shown` hides others' orders as `404`. `GET /stock/:sku` is
    `by who: Customer | Visitor`, answering an `Availability` sum. Refusals:
    a refinement in a sum (`bynk.actor.refinement_in_sum`), and `Visitor`

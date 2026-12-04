@@ -8,7 +8,7 @@
 
 Where Bynk doesn't yet do what a chapter needs, the chapter says so where it
 matters, with the issue in `bynk-lang/bynk` that tracks it. At
-#book-meta.bynk-version, on 21 October 2026, no chapter cites one.
+#book-meta.bynk-version, on 4 December 2026, no chapter cites one.
 
 The first draft of this book was checked against Bynk 0.330.4, and cited
 thirty issues, most of them found while writing it. Every one was fixed by
