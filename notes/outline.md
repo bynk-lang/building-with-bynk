@@ -179,7 +179,8 @@ the issue, as `brief.md` asks.
     (gated). `--test-scheduled` and `/__scheduled` (transcript), and
     `.schedule` in tests. A queue: `service deliveries from
     queue("stock-deliveries")`, deduped by delivery id in a `Log` in the
-    agent; tested with `.message`. Bynk can't produce queue messages yet.
+    agent; tested with `.message`. Sending with `Queue` is experimental,
+    so the shop only consumes.
     *Replaces:* a hand-written `scheduled` handler and queue
     consumer. Closes chapter 8's gap.
 15. **Changing a deployed system**
