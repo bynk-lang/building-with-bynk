@@ -14,7 +14,7 @@ Bynk Book's reference has the exact rules.
   Who is calling a handler, declared on the handler with `by`. An actor is
   admitted at the boundary: a `Bearer` actor by a signed token, a `Signature`
   actor by an HMAC over the request, `Visitor` by nothing at all. A
-  _refinement actor_ such as `Admin = Customer where hasClaim("admin")`
+  _refinement actor_ such as `Admin = Customer where claims.getBool("admin") == Some(true)`
   narrows another.
 ]
 

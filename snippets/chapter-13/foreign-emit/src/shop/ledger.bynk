@@ -17,7 +17,7 @@ actor Staff {
 	identity = StaffId
 }
 
-actor Admin = Staff where hasClaim("admin")
+actor Admin = Staff where claims.getBool("admin") == Some(true)
 
 ---
 The books at a glance: orders standing, units sold, and what they come to.

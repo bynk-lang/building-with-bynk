@@ -11,7 +11,7 @@
  ---
  Who is asking: the `sub` of a verified bearer token.
 @@ -27,6 +28,24 @@
- actor Admin = Customer where hasClaim("admin")
+ actor Admin = Customer where claims.getBool("admin") == Some(true)
  
  ---
 +Facts other contexts can react to. Orders emits them and neither knows nor

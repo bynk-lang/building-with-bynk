@@ -25,7 +25,7 @@ actor Customer {
 A customer whose token also carries the `admin` claim. No token is `401`;
 a customer without the claim is `403`.
 ---
-actor Admin = Customer where hasClaim("admin")
+actor Admin = Customer where claims.getBool("admin") == Some(true)
 
 ---
 Facts other contexts can react to. Orders emits them and neither knows nor
