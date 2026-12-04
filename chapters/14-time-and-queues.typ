@@ -257,8 +257,9 @@ The inventory consumes that queue:
 
 `from queue("stock-deliveries")` binds the service to the queue by name, and
 `on message` takes one message, already checked against `Delivery`. A message
-that doesn't fit is retried, so the handler never sees a malformed one. It
-returns a `QueueResult`: `Ack` to say it's done, or `Retry(reason)` to have the
+that doesn't fit never reaches the handler. It wouldn't fit on a second try
+either, so it isn't retried: it goes straight to the dead-letter queue that
+`deadLetter` names. The handler returns a `QueueResult`: `Ack` to say it's done, or `Retry(reason)` to have the
 queue deliver it again.#footnote[
   The Bynk Book, “Process a queued message”.
 ]
@@ -294,11 +295,12 @@ A test sends a message with `.message`:
   lang: "bynk",
 )
 
-What Bynk can't do is _send_ to a queue. Producing messages isn't a
-first-party capability yet, so a queue in a Bynk program is always fed from
-outside it: here, the warehouse's own Worker. That is also why there is no
-transcript of a delivery under `bynk dev`: nothing in the shop can put a
-message on the local queue.
+The shop only consumes. A Bynk context can send to a queue too, through the
+`Queue` capability in `bynk.cloudflare`, but that capability is experimental: it
+may change or disappear in any release, and `bynk.toml` has to allow it by name.
+The shop does without, and its deliveries come from outside, from the
+warehouse's own Worker. With nothing in the shop to send one, this chapter shows
+no delivery under `bynk dev`; the tests stand in.
 
 #code-listing(
   [The suites, run],
@@ -313,8 +315,8 @@ The sweeper visits every sku in the catalogue, one after another, every five
 minutes, in a single invocation. That is fine for a shop with a few hundred
 products. With many thousands it could outrun what one scheduled invocation is
 allowed, and the usual fix is to have the cron put one message per sku on a queue and
-let a consumer do the work. A Bynk program can't send that message yet, so
-the fan-out would need a TypeScript Worker beside it.
+let a consumer do the work. In Bynk the cron would send those messages with
+`Queue`, so the fix would rest on an experimental capability.
 
 The catalogue only grows. A sku that is never stocked again is still visited,
 and nothing removes it.
@@ -324,10 +326,12 @@ gateway is slow enough that the commit fails, the customer has a refused order
 and an authorised card, until the authorisation lapses on the processor's
 side.
 
-And a message that never fits `Delivery` is retried until the queue gives up.
-Where it goes then is the consumer's `delivery { deadLetter: ... }` setting,
-which names a dead-letter queue to keep it in. Without one the compiler warns,
-because Cloudflare deletes the message once its retries are spent.
+And a dead-letter queue sets a delivery aside; it doesn't stock it. A message
+that doesn't fit `Delivery` goes to `stock-deliveries-dlq`, as does one that is
+still failing when its retries run out. Nothing in the shop reads that queue, so
+those units stay uncounted until someone looks. With no `deadLetter` at all, both
+would be lost: the malformed message dropped and reported as a fault, the failing
+one deleted. The compiler warns about a consumer that leaves it out.
 
 == Where this leaves the shop <ix-guide-14-where-this-leaves-the-shop>
 
