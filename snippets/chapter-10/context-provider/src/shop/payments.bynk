@@ -82,7 +82,10 @@ type PaymentStatus = enum {
 ---
 One webhook notice, as the payment's history keeps it.
 ---
-type Notice = { id: String, event: String }
+type Notice = {
+	id: String,
+	event: String,
+}
 
 ---
 Why a notice was not applied: it does not follow from the payment's status
@@ -111,9 +114,10 @@ agent Payment {
 		status := Authorised
 	}
 
-	on call notify(
-		n: Notice
-	) -> Effect[Result[PaymentStatus, NoticeError]] given Clock {
+	on call notify(n: Notice)
+		-> Effect[Result[PaymentStatus, NoticeError]]
+		given Clock
+	{
 		let seen <- notices
 			.since(Instant.fromEpochMillis(0))
 			.any((past) => past.id == n.id)
@@ -132,11 +136,19 @@ agent Payment {
 	}
 
 	on call view() -> Effect[PaymentView] {
-		PaymentView { status: label(status), order: order, cents: cents }
+		PaymentView {
+			status: label(status),
+			order: order,
+			cents: cents,
+		}
 	}
 }
 
-type PaymentView = { status: String, order: String, cents: Int }
+type PaymentView = {
+	status: String,
+	order: String,
+	cents: Int,
+}
 
 ---
 The processor's events, and the status each one leads to.
@@ -171,10 +183,11 @@ Authorise a charge for an order, and record the payment so the processor's
 webhooks have something to update.
 ---
 service authorise {
-	on call(
-		order: OrderId,
-		cents: Cents
-	) -> Effect[Result[String, PayError]] by c: Caller given Processor {
+	on call(order: OrderId, cents: Cents)
+		-> Effect[Result[String, PayError]]
+		by c: Caller
+		given Processor
+	{
 		let reference = orderRef(order)
 		let r <- Processor.charge(reference, cents)
 		match r {
@@ -208,12 +221,17 @@ actor ProcessorHook {
 A webhook event, as the processor sends it: its own id, what happened, and
 the authorisation it happened to.
 ---
-type WebhookEvent = { id: String, event: String, payment: String }
+type WebhookEvent = {
+	id: String,
+	event: String,
+	payment: String,
+}
 
 service webhooks from http {
-	on POST("/webhooks/processor") (
-		body: WebhookEvent
-	) -> Effect[HttpResult[String]] by ProcessorHook {
+	on POST("/webhooks/processor") (body: WebhookEvent)
+		-> Effect[HttpResult[String]]
+		by ProcessorHook
+	{
 		let r <- Payment(body.payment).notify(Notice {
 			id: body.id,
 			event: body.event,
@@ -234,5 +252,7 @@ provides Gateway = FakeGateway {
 	fn authorise(
 		reference: String,
 		cents: Int
-	) -> Effect[Result[String, GatewayError]] { Ok("fake") }
+	) -> Effect[Result[String, GatewayError]] {
+		Ok("fake")
+	}
 }

@@ -117,7 +117,7 @@ The `PUT` handler opens the order once the total has passed:
 
 #code-listing(
   [Placing an order, once],
-  source-lines(orders, 57, 79),
+  source-lines(orders, 57, 80),
   lang: "bynk",
 )
 
@@ -131,7 +131,7 @@ And a route to look an order up:
 
 #code-listing(
   [Looking an order up],
-  source-lines(orders, 80, 89),
+  source-lines(orders, 81, 91),
   lang: "bynk",
 )
 

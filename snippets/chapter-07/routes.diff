@@ -1,43 +1,48 @@
 --- a/src/shop/orders.bynk
 +++ b/src/shop/orders.bynk
-@@ -269,9 +317,9 @@
+@@ -269,10 +316,10 @@
  
- 	on GET("/orders/:id") (
- 		id: OrderId
--	) -> Effect[HttpResult[OrderView]] by Visitor {
-+	) -> Effect[HttpResult[OrderView]] by c: Customer {
+ 	on GET("/orders/:id") (id: OrderId)
+ 		-> Effect[HttpResult[OrderView]]
+-		by Visitor
++		by c: Customer
+ 	{
  		let o <- Order(id).view()
 -		match shown(id, o) {
 +		match shown(id, o, c.identity) {
  			None => NotFound,
  			Some(v) => Ok(v),
  		}
-@@ -279,9 +327,9 @@
+@@ -280,10 +327,10 @@
  
- 	on POST("/orders/:id/cancel") (
- 		id: OrderId
--	) -> Effect[HttpResult[OrderView]] by Visitor {
-+	) -> Effect[HttpResult[OrderView]] by c: Customer {
+ 	on POST("/orders/:id/cancel") (id: OrderId)
+ 		-> Effect[HttpResult[OrderView]]
+-		by Visitor
++		by c: Customer
+ 	{
  		let o <- Order(id).view()
 -		match shown(id, o) {
 +		match shown(id, o, c.identity) {
  			None => NotFound,
  			Some(v) => {
  				let r <- Order(id).cancel()
-@@ -307,15 +356,18 @@
- 	on PUT("/stock/:sku") (
- 		sku: Sku,
- 		body: StockRequest
--	) -> Effect[HttpResult[Int]] by Visitor {
-+	) -> Effect[HttpResult[Int]] by a: Admin {
+@@ -308,17 +356,20 @@
+ 
+ 	on PUT("/stock/:sku") (sku: Sku, body: StockRequest)
+ 		-> Effect[HttpResult[Int]]
+-		by Visitor
++		by a: Admin
+ 	{
  		let level <- Inventory(sku).restock(body.qty)
  		Ok(level)
  	}
  
- 	on GET("/stock/:sku") (
- 		sku: Sku
--	) -> Effect[HttpResult[Int]] by Visitor {
-+	) -> Effect[HttpResult[Availability]] by who: Customer | Visitor {
+ 	on GET("/stock/:sku") (sku: Sku)
+-		-> Effect[HttpResult[Int]]
+-		by Visitor
++		-> Effect[HttpResult[Availability]]
++		by who: Customer | Visitor
+ 	{
  		let level <- Inventory(sku).level()
 -		Ok(level)
 +		match who {

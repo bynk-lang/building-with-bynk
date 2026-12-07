@@ -12,10 +12,10 @@ type OrderLine = {
 }
 
 service api from http {
-	on PUT("/orders/:id") (
-		id: OrderId,
-		body: OrderLine
-	) -> Effect[HttpResult[OrderLine]] by Visitor {
+	on PUT("/orders/:id") (id: OrderId, body: OrderLine)
+		-> Effect[HttpResult[OrderLine]]
+		by Visitor
+	{
 		Created(body)
 	}
 }

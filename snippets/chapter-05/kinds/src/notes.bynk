@@ -39,9 +39,11 @@ agent Page {
 }
 
 service flags from http {
-	on GET("/flags/:name") (
-		name: String
-	) -> Effect[HttpResult[String]] by v: Visitor given Kv {
+	on GET("/flags/:name") (name: String)
+		-> Effect[HttpResult[String]]
+		by v: Visitor
+		given Kv
+	{
 		let flag <- Kv.get(name)
 		match flag {
 			Some(value) => Ok(value),

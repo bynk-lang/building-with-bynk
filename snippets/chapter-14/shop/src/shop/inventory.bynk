@@ -64,10 +64,10 @@ agent Inventory {
 		available
 	}
 
-	on call reserve(
-		order: OrderId,
-		qty: Quantity
-	) -> Effect[Result[(), StockError]] given Clock {
+	on call reserve(order: OrderId, qty: Quantity)
+		-> Effect[Result[(), StockError]]
+		given Clock
+	{
 		let already <- holds.contains(orderRef(order))
 		if already {
 			Ok(())
@@ -90,10 +90,10 @@ agent Inventory {
 	---
 	Stock a delivery once, however many times it arrives.
 	---
-	on call receive(
-		delivery: String,
-		qty: Quantity
-	) -> Effect[Int] given Clock {
+	on call receive(delivery: String, qty: Quantity)
+		-> Effect[Int]
+		given Clock
+	{
 		let seen <- received
 			.since(Instant.fromEpochMillis(0))
 			.any((id) => id == delivery)
@@ -185,20 +185,19 @@ service restock {
 }
 
 service reserve {
-	on call(
-		sku: Sku,
-		order: OrderId,
-		qty: Quantity
-	) -> Effect[Result[(), StockError]] by c: Caller {
+	on call(sku: Sku, order: OrderId, qty: Quantity)
+		-> Effect[Result[(), StockError]]
+		by c: Caller
+	{
 		Inventory(sku).reserve(order, qty)
 	}
 }
 
 service commit {
-	on call(
-		sku: Sku,
-		order: OrderId
-	) -> Effect[Result[(), HoldError]] by c: Caller {
+	on call(sku: Sku, order: OrderId)
+		-> Effect[Result[(), HoldError]]
+		by c: Caller
+	{
 		Inventory(sku).commit(order)
 	}
 }
@@ -223,9 +222,10 @@ scheduled time, not the clock, so a late run releases the same holds an
 on-time one would have.
 ---
 service sweeper from cron {
-	on schedule("*/5 * * * *") (
-		at: Instant
-	) -> Effect[Result[(), String]] given Logger {
+	on schedule("*/5 * * * *") (at: Instant)
+		-> Effect[Result[(), String]]
+		given Logger
+	{
 		let cutoff = at - holdFor()
 		let skus <- Catalogue("all").all()
 		let units <- skus.foldEff(0, (n, sku) => {

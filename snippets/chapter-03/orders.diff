@@ -8,7 +8,7 @@
  
  ---
  What the customer is buying: one sku, how many, and the agreed price.
-@@ -11,11 +12,35 @@
+@@ -11,11 +12,36 @@
  	cents: Cents,
  }
  
@@ -29,12 +29,12 @@
 +}
 +
  service api from http {
- 	on PUT("/orders/:id") (
- 		id: OrderId,
- 		body: OrderLine
--	) -> Effect[HttpResult[OrderLine]] by Visitor {
+ 	on PUT("/orders/:id") (id: OrderId, body: OrderLine)
+ 		-> Effect[HttpResult[OrderLine]]
+ 		by Visitor
++		given Logger
+ 	{
 -		Created(body)
-+	) -> Effect[HttpResult[OrderLine]] by Visitor given Logger {
 +		match total(body) {
 +			Err(TooLarge(_)) => UnprocessableEntity(
 +				"the order comes to more than 100,000.00"

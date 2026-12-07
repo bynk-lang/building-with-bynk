@@ -49,7 +49,9 @@ provides Processor = FakeProcessor {
 	fn charge(
 		reference: String,
 		cents: Int
-	) -> Effect[Result[String, PayError]] { fakeCharge(reference, cents) }
+	) -> Effect[Result[String, PayError]] {
+		fakeCharge(reference, cents)
+	}
 }
 
 ---
@@ -64,10 +66,11 @@ fn fakeCharge(reference: String, cents: Int) -> Result[String, PayError] {
 Authorise a charge for an order.
 ---
 service authorise {
-	on call(
-		order: OrderId,
-		cents: Cents
-	) -> Effect[Result[String, PayError]] by c: Caller given Processor {
+	on call(order: OrderId, cents: Cents)
+		-> Effect[Result[String, PayError]]
+		by c: Caller
+		given Processor
+	{
 		Processor.charge(orderRef(order), cents)
 	}
 }

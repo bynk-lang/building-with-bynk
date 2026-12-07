@@ -111,7 +111,7 @@ And a subscriber for each event:
 
 #code-listing(
   [Counting a placed order],
-  source-lines(ledger, 63, 78),
+  source-lines(ledger, 63, 77),
   lang: "bynk",
 )
 

@@ -145,7 +145,7 @@ And a placed order can be cancelled, which gives its stock back:
 
 #code-listing(
   [Cancelling an order],
-  source-lines(orders, 279, 306),
+  source-lines(orders, 280, 307),
   lang: "bynk",
 )
 

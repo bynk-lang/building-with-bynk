@@ -125,7 +125,7 @@ itself as the value.
 
 #code-listing(
   [Releasing what is stale],
-  source-lines(inventory, 130, 147),
+  source-lines(inventory, 131, 147),
   lang: "bynk",
 )
 
@@ -137,7 +137,7 @@ And the sweeper itself:
 
 #code-listing(
   [The sweeper],
-  source-lines(inventory, 217, 238),
+  source-lines(inventory, 216, 238),
   lang: "bynk",
 )
 
@@ -164,8 +164,8 @@ milliseconds, as older releases took it, and the compiler refuses:
   [A sweeper that takes an `Int`],
   source-lines(
     "../snippets/chapter-14/instant-param/src/shop/inventory.bynk",
-    209,
-    214,
+    223,
+    229,
   ),
   lang: "bynk",
 )

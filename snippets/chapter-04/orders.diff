@@ -14,7 +14,7 @@
  	embeds ValidationError as TooLarge
  
  ---
-@@ -28,19 +30,61 @@
+@@ -28,6 +30,30 @@
  	Ok(Cents.of(line.qty * line.cents)?)
  }
  
@@ -43,10 +43,11 @@
 +}
 +
  service api from http {
- 	on PUT("/orders/:id") (
- 		id: OrderId,
- 		body: OrderLine
- 	) -> Effect[HttpResult[OrderLine]] by Visitor given Logger {
+ 	on PUT("/orders/:id") (id: OrderId, body: OrderLine)
+ 		-> Effect[HttpResult[OrderLine]]
+@@ -35,13 +61,32 @@
+ 		given Logger
+ 	{
  		match total(body) {
 -			Err(TooLarge(_)) => UnprocessableEntity(
 +			Err(_) => UnprocessableEntity(
@@ -69,9 +70,10 @@
  		}
  	}
 +
-+	on GET("/orders/:id") (
-+		id: OrderId
-+	) -> Effect[HttpResult[OrderLine]] by Visitor {
++	on GET("/orders/:id") (id: OrderId)
++		-> Effect[HttpResult[OrderLine]]
++		by Visitor
++	{
 +		let found <- Order(id).view()
 +		match found {
 +			None => NotFound,

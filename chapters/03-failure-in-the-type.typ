@@ -136,7 +136,7 @@ The handler calls `total` and decides what each outcome means over HTTP:
 
 #code-listing(
   [Mapping the outcome to a status],
-  source-lines(orders, 30, 46),
+  source-lines(orders, 30, 47),
   lang: "bynk",
 )
 
@@ -157,7 +157,7 @@ rejection propagate:
 
 #code-listing(
   [`?` in a handler],
-  source-lines("../snippets/chapter-03/question-in-handler/src/shop/orders.bynk", 13, 22),
+  source-lines("../snippets/chapter-03/question-in-handler/src/shop/orders.bynk", 18, 27),
   lang: "bynk",
 )
 

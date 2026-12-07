@@ -141,7 +141,7 @@ The `authorise` service is now given a `Processor`, and calls it:
 
 #code-listing(
   [The fake, and the service that uses a processor],
-  source-lines(payments, 44, 63),
+  source-lines(payments, 44, 64),
   lang: "bynk",
 )
 
@@ -160,7 +160,7 @@ So the obvious way to keep a fake beside a real processor is refused:
 
 #code-listing(
   [A second provider],
-  source-lines("../snippets/chapter-09/two-providers/src/shop/payments.bynk", 44, 53),
+  source-lines("../snippets/chapter-09/two-providers/src/shop/payments.bynk", 44, 55),
   lang: "bynk",
 )
 

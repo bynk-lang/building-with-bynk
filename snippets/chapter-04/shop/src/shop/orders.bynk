@@ -55,10 +55,11 @@ agent Order {
 }
 
 service api from http {
-	on PUT("/orders/:id") (
-		id: OrderId,
-		body: OrderLine
-	) -> Effect[HttpResult[OrderLine]] by Visitor given Logger {
+	on PUT("/orders/:id") (id: OrderId, body: OrderLine)
+		-> Effect[HttpResult[OrderLine]]
+		by Visitor
+		given Logger
+	{
 		match total(body) {
 			Err(_) => UnprocessableEntity(
 				"the order comes to more than 100,000.00"
@@ -78,9 +79,10 @@ service api from http {
 		}
 	}
 
-	on GET("/orders/:id") (
-		id: OrderId
-	) -> Effect[HttpResult[OrderLine]] by Visitor {
+	on GET("/orders/:id") (id: OrderId)
+		-> Effect[HttpResult[OrderLine]]
+		by Visitor
+	{
 		let found <- Order(id).view()
 		match found {
 			None => NotFound,
