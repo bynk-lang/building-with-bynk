@@ -57,7 +57,7 @@ In Bynk the callers are declared once, at the top of `orders.bynk`:
 
 #code-listing(
   [Two kinds of caller],
-  source-lines(orders, 4, 25),
+  source-lines(orders, 5, 25),
   lang: "bynk",
 )
 
@@ -95,7 +95,7 @@ order remembers whose it is:
 
 #code-listing(
   [The order records its owner],
-  source-lines(orders, 87, 101),
+  source-lines(orders, 87, 100),
   lang: "bynk",
 )
 
@@ -127,7 +127,7 @@ identity:
 
 #code-listing(
   [Showing an order only to its owner],
-  source-lines(orders, 240, 270),
+  source-lines(orders, 238, 268),
   lang: "bynk",
 )
 
@@ -159,7 +159,7 @@ Put it first and the compiler points out that nothing after it can match:
 
 #code-listing(
   [A catch-all first],
-  source-lines("../snippets/chapter-07/visitor-first/src/shop/orders.bynk", 330, 333),
+  source-lines("../snippets/chapter-07/visitor-first/src/shop/orders.bynk", 354, 358),
   lang: "bynk",
 )
 
@@ -175,7 +175,7 @@ count and customers only the yes-or-no:
 
 #code-listing(
   [A refinement in a sum],
-  source-lines("../snippets/chapter-07/admin-in-sum/src/shop/orders.bynk", 330, 343),
+  source-lines("../snippets/chapter-07/admin-in-sum/src/shop/orders.bynk", 354, 368),
   lang: "bynk",
 )
 

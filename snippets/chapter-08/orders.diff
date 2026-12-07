@@ -9,7 +9,7 @@
  consumes bynk { Logger }
  
  ---
-@@ -285,28 +212,40 @@
+@@ -284,28 +212,40 @@
  						"that order has already been placed"
  					),
  					Ok(_) => {

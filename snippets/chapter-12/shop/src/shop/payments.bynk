@@ -120,9 +120,10 @@ agent Payment {
 		status := Authorised
 	}
 
-	on call notify(
-		n: Notice
-	) -> Effect[Result[PaymentStatus, NoticeError]] given Clock {
+	on call notify(n: Notice)
+		-> Effect[Result[PaymentStatus, NoticeError]]
+		given Clock
+	{
 		let seen <- notices
 			.since(Instant.fromEpochMillis(0))
 			.any((past) => past.id == n.id)
@@ -188,10 +189,11 @@ Authorise a charge for an order, and record the payment so the processor's
 webhooks have something to update.
 ---
 service authorise {
-	on call(
-		order: OrderId,
-		cents: Cents
-	) -> Effect[Result[String, PayError]] by c: Caller given Processor {
+	on call(order: OrderId, cents: Cents)
+		-> Effect[Result[String, PayError]]
+		by c: Caller
+		given Processor
+	{
 		let reference = orderRef(order)
 		let r <- Processor.charge(reference, cents)
 		match r {
@@ -232,9 +234,10 @@ type WebhookEvent = {
 }
 
 service webhooks from http {
-	on POST("/webhooks/processor") (
-		body: WebhookEvent
-	) -> Effect[HttpResult[String]] by ProcessorHook {
+	on POST("/webhooks/processor") (body: WebhookEvent)
+		-> Effect[HttpResult[String]]
+		by ProcessorHook
+	{
 		let r <- Payment(body.payment).notify(Notice {
 			id: body.id,
 			event: body.event,

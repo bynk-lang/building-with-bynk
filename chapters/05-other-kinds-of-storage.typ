@@ -76,7 +76,7 @@ Then the agent:
 
 #code-listing(
   [The stock of one product],
-  source-lines(orders, 69, 114),
+  source-lines(orders, 69, 113),
   lang: "bynk",
 )
 

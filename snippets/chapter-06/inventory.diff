@@ -20,7 +20,7 @@
  	on call restock(qty: Quantity) -> Effect[Int] {
  		let _ <- available.update((v) => v + qty)
  		available
-@@ -104,6 +163,18 @@
+@@ -103,6 +162,18 @@
  		}
  	}
  

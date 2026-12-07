@@ -25,10 +25,10 @@ fn fakeCharge(order: OrderId, cents: Cents) -> Result[String, PayError] {
 Authorise a charge for an order.
 ---
 service authorise {
-	on call(
-		order: OrderId,
-		cents: Cents
-	) -> Effect[Result[String, PayError]] by c: Caller {
+	on call(order: OrderId, cents: Cents)
+		-> Effect[Result[String, PayError]]
+		by c: Caller
+	{
 		fakeCharge(order, cents)
 	}
 }

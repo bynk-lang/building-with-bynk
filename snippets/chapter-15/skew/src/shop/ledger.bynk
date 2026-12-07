@@ -67,20 +67,20 @@ event's id with `Idempotency` before it counts the order, and a repeat
 is dropped.
 ---
 service OnPlaced from Events(OrderPlaced) {
-	on event(
-		e: OrderPlaced,
-		env: EventEnvelope
-	) -> Effect[()] given Idempotency {
+	on event(e: OrderPlaced, env: EventEnvelope)
+		-> Effect[()]
+		given Idempotency
+	{
 		let Claim.Claimed <- Idempotency.claim(env.eventId, 7.days) else {}
 		let _ <- Books("main").placed(e.qty, e.qty * e.cents)
 	}
 }
 
 service OnCancelled from Events(OrderCancelled) {
-	on event(
-		e: OrderCancelled,
-		env: EventEnvelope
-	) -> Effect[()] given Idempotency {
+	on event(e: OrderCancelled, env: EventEnvelope)
+		-> Effect[()]
+		given Idempotency
+	{
 		let Claim.Claimed <- Idempotency.claim(env.eventId, 7.days) else {}
 		let _ <- Books("main").cancelled(e.qty, e.qty * e.cents)
 	}

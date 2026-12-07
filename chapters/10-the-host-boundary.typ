@@ -157,7 +157,7 @@ skip the setting. That is refused:
 
 #code-listing(
   [Providing the adapter's capability in a context],
-  source-lines("../snippets/chapter-10/context-provider/src/shop/payments.bynk", 228, 238),
+  source-lines("../snippets/chapter-10/context-provider/src/shop/payments.bynk", 247, 258),
   lang: "bynk",
 )
 
@@ -192,7 +192,7 @@ Then a `Payment` agent, keyed by the processor's authorisation id:
 
 #code-listing(
   [The payment],
-  source-lines(payments, 95, 144),
+  source-lines(payments, 95, 145),
   lang: "bynk",
   breakable: true,
 )
@@ -209,7 +209,7 @@ Which notices may move which status is a pure function:
 
 #code-listing(
   [The processor's events, and where they lead],
-  source-lines(payments, 151, 168),
+  source-lines(payments, 152, 169),
   lang: "bynk",
 )
 
@@ -219,7 +219,7 @@ And `authorise` now records each payment it takes:
 
 #code-listing(
   [Recording an authorisation],
-  source-lines(payments, 179, 199),
+  source-lines(payments, 180, 201),
   lang: "bynk",
 )
 
@@ -232,7 +232,7 @@ a new kind:
 
 #code-listing(
   [A signed webhook],
-  source-lines(payments, 200, 243),
+  source-lines(payments, 202, 246),
   lang: "bynk",
   breakable: true,
 )

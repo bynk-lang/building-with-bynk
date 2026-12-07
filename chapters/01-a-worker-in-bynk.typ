@@ -212,7 +212,7 @@ the first handler:
 
 #code-listing(
   [Greeting by name],
-  source-lines("../snippets/chapter-01/greet/src/hello.bynk", 10, 16),
+  source-lines("../snippets/chapter-01/greet/src/hello.bynk", 14, 22),
   lang: "bynk",
 )
 
@@ -271,7 +271,7 @@ The second is the one-armed `if`. Write the logging line without `do`:
 
 #code-listing(
   [A one-armed `if`, by habit],
-  source-lines("../snippets/chapter-01/one-armed-if/src/hello.bynk", 5, 11),
+  source-lines("../snippets/chapter-01/one-armed-if/src/hello.bynk", 5, 13),
   lang: "bynk",
 )
 

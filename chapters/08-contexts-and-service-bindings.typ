@@ -74,7 +74,7 @@ first few lines:
 
 #code-listing(
   [The inventory context begins],
-  source-lines(inventory, 0, 5),
+  source-lines(inventory, 0, 4),
   lang: "bynk",
 )
 
@@ -91,7 +91,7 @@ services the context offers:
 
 #code-listing(
   [What inventory offers other contexts],
-  source-lines(inventory, 80, 111),
+  source-lines(inventory, 79, 109),
   lang: "bynk",
 )
 
@@ -159,7 +159,7 @@ The agent is still there, one context over, and it is tempting to call it:
 
 #code-listing(
   [Reaching into another context],
-  source-lines("../snippets/chapter-08/agent-across/src/shop/orders.bynk", 276, 281),
+  source-lines("../snippets/chapter-08/agent-across/src/shop/orders.bynk", 294, 300),
   lang: "bynk",
 )
 

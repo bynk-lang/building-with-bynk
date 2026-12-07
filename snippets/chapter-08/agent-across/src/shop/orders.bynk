@@ -29,17 +29,22 @@ actor Admin = Customer where claims.getBool("admin") == Some(true)
 ---
 What the customer is buying: one sku, how many, and the agreed price.
 ---
-type OrderLine = { sku: Sku, qty: Quantity, cents: Cents }
+type OrderLine = {
+	sku: Sku,
+	qty: Quantity,
+	cents: Cents,
+}
 
 ---
 Why an order was refused. `TooLarge` carries the reason the total was
 not a price the shop can charge; `AlreadyDecided` means the id has been
 used; `NotPlaced` means only a placed order can be cancelled.
 ---
-type OrderError = | TooLarge(reason: ValidationError)
-| AlreadyDecided
-| NotPlaced
-embeds ValidationError as TooLarge
+type OrderError =
+	| TooLarge(reason: ValidationError)
+	| AlreadyDecided
+	| NotPlaced
+	embeds ValidationError as TooLarge
 
 ---
 What the order comes to. The total must itself be a `Cents`, so an
@@ -59,7 +64,11 @@ type Status = enum { Pending, Opened, Placed, Rejected, Cancelled }
 ---
 An order as its agent holds it. `line` is `None` until it is opened.
 ---
-type Snapshot = { status: Status, owner: String, line: Option[OrderLine] }
+type Snapshot = {
+	status: Status,
+	owner: String,
+	line: Option[OrderLine],
+}
 
 ---
 One order, keyed by the id the customer chose. The agent owns the order's
@@ -78,10 +87,9 @@ agent Order {
 	transition cancelled_is_final:
 		old.status is Cancelled implies new.status is Cancelled
 
-	on call open(
-		who: String,
-		wanted: OrderLine
-	) -> Effect[Result[(), OrderError]] {
+	on call open(who: String, wanted: OrderLine)
+		-> Effect[Result[(), OrderError]]
+	{
 		match status {
 			Pending => {
 				owner := who
@@ -112,11 +120,17 @@ agent Order {
 	}
 
 	on call view() -> Effect[Snapshot] {
-		Snapshot { status: status, owner: owner, line: line }
+		Snapshot {
+			status: status,
+			owner: owner,
+			line: line,
+		}
 	}
 }
 
-type StockRequest = { qty: Quantity }
+type StockRequest = {
+	qty: Quantity,
+}
 
 ---
 An order as the customer sees it.
@@ -166,15 +180,17 @@ fn shown(id: OrderId, o: Snapshot, who: CustomerId) -> Option[OrderView] {
 Whether a product can be ordered. A visitor sees only `InStock` or
 `SoldOut`; a signed-in customer sees how many are left.
 ---
-type Availability = | InStock
-| SoldOut
-| Left(count: Int)
+type Availability =
+	| InStock
+	| SoldOut
+	| Left(count: Int)
 
 service api from http {
-	on PUT("/orders/:id") (
-		id: OrderId,
-		body: OrderLine
-	) -> Effect[HttpResult[OrderView]] by c: Customer given Logger {
+	on PUT("/orders/:id") (id: OrderId, body: OrderLine)
+		-> Effect[HttpResult[OrderView]]
+		by c: Customer
+		given Logger
+	{
 		match total(body) {
 			Err(_) => UnprocessableEntity(
 				"the order comes to more than 100,000.00"
@@ -207,9 +223,9 @@ service api from http {
 									},
 									Ok(_) => {
 										let _ <- Order(id).confirm()
-										do Logger.info(
-											"order for \(t) cents"
-										).detach()
+										do Logger
+											.info("order for \(t) cents")
+											.detach()
 										Created(OrderView {
 											id: id,
 											status: "placed",
@@ -228,9 +244,10 @@ service api from http {
 		}
 	}
 
-	on GET("/orders/:id") (
-		id: OrderId
-	) -> Effect[HttpResult[OrderView]] by c: Customer {
+	on GET("/orders/:id") (id: OrderId)
+		-> Effect[HttpResult[OrderView]]
+		by c: Customer
+	{
 		let o <- Order(id).view()
 		match shown(id, o, c.identity) {
 			None => NotFound,
@@ -238,9 +255,10 @@ service api from http {
 		}
 	}
 
-	on POST("/orders/:id/cancel") (
-		id: OrderId
-	) -> Effect[HttpResult[OrderView]] by c: Customer {
+	on POST("/orders/:id/cancel") (id: OrderId)
+		-> Effect[HttpResult[OrderView]]
+		by c: Customer
+	{
 		let o <- Order(id).view()
 		match shown(id, o, c.identity) {
 			None => NotFound,
@@ -266,17 +284,18 @@ service api from http {
 		}
 	}
 
-	on PUT("/stock/:sku") (
-		sku: Sku,
-		body: StockRequest
-	) -> Effect[HttpResult[Int]] by a: Admin {
+	on PUT("/stock/:sku") (sku: Sku, body: StockRequest)
+		-> Effect[HttpResult[Int]]
+		by a: Admin
+	{
 		let level <- Stock.restock(sku, body.qty)
 		Ok(level)
 	}
 
-	on GET("/stock/:sku") (
-		sku: Sku
-	) -> Effect[HttpResult[Availability]] by who: Customer | Visitor {
+	on GET("/stock/:sku") (sku: Sku)
+		-> Effect[HttpResult[Availability]]
+		by who: Customer | Visitor
+	{
 		let level <- Stock.Inventory(sku).level()
 		match who {
 			Customer(_) => Ok(Left(level)),

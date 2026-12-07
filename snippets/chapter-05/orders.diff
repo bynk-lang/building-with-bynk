@@ -1,6 +1,6 @@
 --- a/src/shop/orders.bynk
 +++ b/src/shop/orders.bynk
-@@ -54,6 +54,69 @@
+@@ -54,6 +54,68 @@
  	}
  }
  
@@ -33,10 +33,9 @@
 +		available
 +	}
 +
-+	on call reserve(
-+		order: OrderId,
-+		qty: Quantity
-+	) -> Effect[Result[(), StockError]] {
++	on call reserve(order: OrderId, qty: Quantity)
++		-> Effect[Result[(), StockError]]
++	{
 +		let already <- holds.contains(orderRef(order))
 +		if already {
 +			Ok(())
@@ -68,9 +67,9 @@
 +}
 +
  service api from http {
- 	on PUT("/orders/:id") (
- 		id: OrderId,
-@@ -70,8 +133,19 @@
+ 	on PUT("/orders/:id") (id: OrderId, body: OrderLine)
+ 		-> Effect[HttpResult[OrderLine]]
+@@ -71,8 +133,19 @@
  						"that order has already been placed"
  					),
  					Ok(_) => {
@@ -92,22 +91,23 @@
  					},
  				}
  			},
-@@ -87,4 +161,19 @@
+@@ -89,4 +162,20 @@
  			Some(l) => Ok(l),
  		}
  	}
 +
-+	on PUT("/stock/:sku") (
-+		sku: Sku,
-+		body: StockRequest
-+	) -> Effect[HttpResult[Int]] by Visitor {
++	on PUT("/stock/:sku") (sku: Sku, body: StockRequest)
++		-> Effect[HttpResult[Int]]
++		by Visitor
++	{
 +		let level <- Inventory(sku).restock(body.qty)
 +		Ok(level)
 +	}
 +
-+	on GET("/stock/:sku") (
-+		sku: Sku
-+	) -> Effect[HttpResult[Int]] by Visitor {
++	on GET("/stock/:sku") (sku: Sku)
++		-> Effect[HttpResult[Int]]
++		by Visitor
++	{
 +		let level <- Inventory(sku).level()
 +		Ok(level)
 +	}
