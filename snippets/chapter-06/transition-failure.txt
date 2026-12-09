@@ -1,0 +1,3 @@
+InvariantViolation Order.cancelled_only_once_placed { agent: 'Order', invariant: 'cancelled_only_once_placed' }
+  ✗ an opened order that was never placed cannot be cancelled
+    Error: InvariantViolation: Order.cancelled_only_once_placed

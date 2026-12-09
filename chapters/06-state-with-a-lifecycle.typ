@@ -26,8 +26,8 @@ order that was placed and one that was later cancelled.
 
 This chapter gives the order a life: a status that starts in one place, moves
 only in certain ways, and ends in a few. On the way it meets the two kinds of
-rule Bynk checks on every commit, `transition` and `invariant`, and a kind of
-test that drives an agent through whole histories rather than single calls.
+rule Bynk checks on every commit, `transition` and `invariant`, and what those
+rules do for the tests you write.
 
 == The Durable Object you would write <ix-guide-06-the-durable-object-you-would-write>
 
@@ -78,7 +78,7 @@ The agent, with its states and its rules:
 
 #code-listing(
   [The order, with a lifecycle],
-  source-lines(orders, 48, 110),
+  source-lines(orders, 48, 114),
   lang: "bynk",
 )
 
@@ -95,7 +95,7 @@ the compiler to make you decide.
 `Opened` order and leaves any other as it is. The `PUT` handler calls exactly
 one of them, once, straight after `open`, so no caller needs to hear that a
 move didn't happen, and they return `()` rather than an error. The guard is
-there because the compiler asks for it, which is what the two `transition`
+there because the compiler asks for it, which is what the `transition`
 declarations are for.
 
 == Transitions <ix-guide-06-transitions>
@@ -106,7 +106,9 @@ makes after its first.#footnote[
   The Bynk Book's testing guide, “Constrain a state change with `transition`”,
   and the agent-invariants reference.
 ] `rejected_is_final` says that an order that was rejected is still rejected
-afterwards; `cancelled_is_final` says the same for a cancelled one.
+afterwards; `cancelled_is_final` says the same for a cancelled one; and
+`cancelled_only_once_placed` says that an order becomes `Cancelled` only from
+`Placed`.
 
 They are enforced by the runtime, at the commit. Bynk doesn't decide which
 assignments to `status` are legal: any `Status` can be assigned to it. What it
@@ -135,7 +137,7 @@ Placing an order now decides it either way:
 
 #code-listing(
   [Deciding the order],
-  source-lines(orders, 244, 263),
+  source-lines(orders, 248, 267),
   lang: "bynk",
 )
 
@@ -145,7 +147,7 @@ And a placed order can be cancelled, which gives its stock back:
 
 #code-listing(
   [Cancelling an order],
-  source-lines(orders, 280, 307),
+  source-lines(orders, 284, 311),
   lang: "bynk",
 )
 
@@ -210,43 +212,61 @@ A `:=` that reads its own field is a read-modify-write, and Bynk wants it
 spelled as one: `available.update((v) => v - qty)`, which says that the new
 value depends on the old.
 
-== Testing a life, not a moment <ix-guide-06-testing-a-life>
+== Testing the moves <ix-guide-06-testing-a-life>
 
 #lead-in[
-Three new cases test single moves, and one property tests whole lives:
+Four new cases test single moves:
 ]
 
 #code-listing(
   [Testing the lifecycle],
-  source-lines(tests, 80, 128),
+  source-lines(tests, 80, 132),
   lang: "bynk",
 )
 
-The cases are ordinary. The `property` is not. `for all run: History[Order]`
-asks the test runner to generate runs of an `Order`: random sequences of its
-handler calls, with arguments drawn from their types, each run against a fresh
-order with its real handlers and its real transitions. `run` is the list of
-steps it took, and each step carries the call and the states before and after.
-The property says that whenever a step moved an order into `Cancelled`, the
-order was `Placed` just before.#footnote[
-  The Bynk Book's testing reference, “History properties”.
-]
+The cases are ordinary, and every commit they make is checked against all
+three transitions, whatever their own `expect` is about.
 
 #lead-in[
-To see what that buys, break `cancel` so that it also cancels an `Opened`
-order, and run the suite. The part of the output that matters:
+Break `cancel` so that it also cancels an `Opened` order:
 ]
 
 #code-listing(
-  [A history property, failing],
-  read("../snippets/chapter-06/history-failure.txt"),
+  [A broken `cancel`],
+  read("../snippets/chapter-06/broken-cancel.diff"),
+  lang: "diff",
+)
+
+#lead-in[
+The compiler warns that `cancel()` can now move `status` from `Opened` to
+`Cancelled` (`bynk.transition.may_violate`). Run the suite anyway, and the
+part of the output that matters is:
+]
+
+#code-listing(
+  [A transition, refusing a commit],
+  read("../snippets/chapter-06/transition-failure.txt"),
   lang: "text",
 )
 
-The runner found a run that broke the property, then shrank it to the
-shortest one that still does: open an order, then cancel it. The values in it,
-and the seed, are random and will differ on your machine; the shape won't. A
-handwritten case only finds that bug if you think to write that case.
+The handler set the status and returned `Ok`, but its commit broke
+`cancelled_only_once_placed`. The runtime refused to store it, the call
+faulted, and the case failed with the rule's name before its `expect` ran.
+
+That case would have caught the bug without the transition: it expects
+`Err(NotPlaced)`. What the transition adds is not a test this case lacked. It
+is the same check in every case in every suite, including ones that cancel an
+order on the way to testing something else, and in production, where the
+request ends in a `500` and no order is cancelled that shouldn't be.
+
+Bynk can also test whole lives. A history property, `for all run:
+History[Inventory]`, asks the test runner to generate runs of an agent: random
+sequences of its handler calls, with arguments drawn from their types, each
+against a fresh agent with its real handlers and its real rules.#footnote[
+  The Bynk Book's testing reference, “History properties”.
+] It is for claims that span steps, such as "what is available plus what is
+held changes only when stock is restocked", which no single move shows. The
+first one this chapter writes is one the compiler refuses.
 
 #lead-in[
 There is one property you shouldn't write, and the compiler stops you. Test
@@ -267,7 +287,8 @@ negative` merely re-checks a guarantee agent `Inventory`'s
 
 Every state a run can reach has already passed the invariant, so the property
 can't fail. Spend the test on something the agent doesn't already promise.
-The same check catches a property that restates a `transition`.
+The same check catches a property that restates a `transition`, which is
+why the rule about cancelling is a `transition` rather than a property.
 
 #lead-in[
 The run:
@@ -290,9 +311,9 @@ caller learns nothing it can act on. That is right for bugs and wrong for
 anything a customer can cause, which is why `cancel` still returns
 `Err(NotPlaced)` instead of leaning on a transition.
 
-A history property is a sample, not a proof. It runs a bounded number of
-bounded histories, and a bug that needs a long, particular run can hide from
-it.
+A transition is checked only on the commits that happen. It says nothing
+about a move no case and no request makes, so a test still has to reach the
+move for the rule to be tested at all.
 
 And the stored status is now part of the order's schema. Renaming a state, or
 adding one, changes what every stored order means, and the schema lock refuses

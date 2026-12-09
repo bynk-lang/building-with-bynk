@@ -1,0 +1,11 @@
+--- a/src/shop/orders.bynk
++++ b/src/shop/orders.bynk
+@@ -97,7 +97,7 @@
+ 
+ 	on call cancel() -> Effect[Result[(), OrderError]] {
+ 		match status {
+-			Placed => {
++			Opened | Placed => {
+ 				status := Cancelled
+ 				Ok(())
+ 			},

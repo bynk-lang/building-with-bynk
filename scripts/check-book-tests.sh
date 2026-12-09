@@ -12,6 +12,18 @@
 # Where a chapter quotes a run, snippets/TRANSCRIPTS.tsv names the transcript
 # (kind `test`), and the output from `Running tests...` on must match it
 # exactly. Anything before that line is the compile step's and is not quoted.
+# A row may name the first and last lines of the part it quotes, so a chapter
+# can quote one suite of a larger run.
+#
+# A chapter that shows a failure report quotes a run that is meant to fail
+# (kind `test-fail`). That project must build, `bynk test` must exit 1 with at
+# least one failed case, and the run must match its transcript, so the report
+# the page prints is the one the pinned release writes.
+#
+# A project whose run includes a failing `property` prints the seed it drew,
+# which differs on every run. Such a project keeps its seed in a file named
+# SEED (one hex number, such as 0x5eed), and the gate passes it as
+# `bynk test . --seed`, as the reproduce line in the report would.
 #
 # A project whose adapter binding is TypeScript can also test the binding as
 # TypeScript, in tests/bindings/*.test.cjs, against the out/out-js/ build that
@@ -38,11 +50,33 @@ if [ -z "$BYNK" ] || [ ! -x "$BYNK" ]; then
 fi
 printf 'Running snippet tests with %s\n\n' "$("$BYNK" --version 2>/dev/null || printf '%s' "$BYNK")"
 
-# The `test` transcripts quoted from a project, one path per line.
+# The `test` transcripts quoted from a project, one per line: the path, and
+# the optional first and last lines of the part quoted, tab-separated.
 transcripts_of() {
   awk -F'\t' -v p="$1" \
-    '$0 !~ /^[[:space:]]*(#|$)/ && $2 == "test" && $3 == p { print $1 }' \
+    '$0 !~ /^[[:space:]]*(#|$)/ && ($2 == "test" || $2 == "test-fail") && $3 == p { print $1 "\t" $4 "\t" $5 }' \
     "$TRANSCRIPTS"
+}
+
+# Whether the project's quoted run is one that is meant to fail.
+meant_to_fail() {
+  awk -F'\t' -v p="$1" \
+    '$0 !~ /^[[:space:]]*(#|$)/ && $2 == "test-fail" && $3 == p { found = 1 } END { exit !found }' \
+    "$TRANSCRIPTS"
+}
+
+# The part of a run a transcript quotes: all of it, or from the first line
+# equal to $2 through the first line after it equal to $3 (the end, if $3 is
+# empty). Nothing, if $2 isn't in the run.
+part_of() {
+  if [ -z "$2" ]; then
+    printf '%s\n' "$1"
+  else
+    printf '%s\n' "$1" | awk -v from="$2" -v to="$3" '
+      !on && $0 == from { on = 1 }
+      on { print }
+      on && to != "" && $0 == to { exit }'
+  fi
 }
 
 work="$(mktemp -d)"
@@ -71,7 +105,11 @@ while IFS= read -r toml; do
   mkdir -p "$copy" && cp -R "$dir/." "$copy/"
   rm -rf "$copy/out" "$copy/out-js"
 
-  out="$(cd "$copy" && NO_COLOR=1 "$BYNK" test . 2>&1)"
+  args=()
+  if [ -f "$dir/SEED" ]; then
+    args=(--seed "$(tr -d '[:space:]' < "$dir/SEED")")
+  fi
+  out="$(cd "$copy" && NO_COLOR=1 "$BYNK" test . ${args[@]+"${args[@]}"} 2>&1)"
   rc=$?
   # Node prints a two-line warning on stderr, with its process id, when a
   # `system` case reaches the local SQLite. It is not
@@ -82,7 +120,15 @@ while IFS= read -r toml; do
   summary="$(printf '%s\n' "$run" | grep -E '^[0-9]+ passed, [0-9]+ failed\.$' | tail -n 1)"
 
   problem=""
-  if [ "$rc" -ne 0 ]; then
+  if meant_to_fail "$rel"; then
+    if [ -z "$summary" ]; then
+      problem="no test summary in the output (a run meant to fail must still build)"
+    elif printf '%s' "$summary" | grep -q ' 0 failed\.$'; then
+      problem="every case passed, but its quoted run is meant to fail"
+    elif [ "$rc" -ne 1 ]; then
+      problem="bynk test exited $rc, not 1"
+    fi
+  elif [ "$rc" -ne 0 ]; then
     problem="bynk test exited $rc"
   elif [ -z "$summary" ]; then
     problem="no test summary in the output"
@@ -104,13 +150,13 @@ while IFS= read -r toml; do
   fi
 
   stale=""
-  while IFS= read -r t; do
+  while IFS=$'\t' read -r t from to; do
     [ -n "$t" ] || continue
     quoted=$((quoted + 1))
     if [ ! -f "$SNIPPETS/$t" ]; then
       stale="$stale$t: listed in TRANSCRIPTS.tsv but missing"$'\n'
     elif ! d="$(diff -u --label "$t (quoted)" --label "$t (bynk test)" \
-      "$SNIPPETS/$t" <(printf '%s\n' "$run"))"; then
+      "$SNIPPETS/$t" <(part_of "$run" "$from" "$to"))"; then
       stale="$stale$t: the quoted run no longer matches"$'\n'"$d"$'\n'
     fi
   done < <(transcripts_of "$rel")
@@ -124,9 +170,9 @@ while IFS= read -r toml; do
 done < <(find "$SNIPPETS" -name bynk.toml | sort)
 
 # A `test` row for a project this loop never ran is checking nothing.
-while IFS=$'\t' read -r t k p; do
+while IFS=$'\t' read -r t k p _; do
   case "$t" in '' | \#*) continue ;; esac
-  [ "$k" = test ] || continue
+  case "$k" in test | test-fail) ;; *) continue ;; esac
   if ! printf '%s' "$seen" | grep -qxF "$p"; then
     printf 'FAIL    %-42s %s\n' "$t" "TRANSCRIPTS.tsv names $p, which has no tests/ to run"
     fail=1

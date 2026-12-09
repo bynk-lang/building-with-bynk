@@ -133,10 +133,14 @@ case "an order is visible to its owner, and to nobody else" {
 	expect theirs is NotFound
 }
 
-property "an order is only cancelled after it was placed" {
-	for all run: History[Order] {
-		expect run.all((s) => (s.new.status is Cancelled
-			&& !(s.old.status is Cancelled))
-			implies s.old.status is Placed)
+case "an opened order that was never placed cannot be cancelled" {
+	let id = orderIdFrom("o11")
+	let line = OrderLine {
+		sku: skuFrom("widget"),
+		qty: 1,
+		cents: 100,
 	}
+	let _ <- Order(id).open("alice", line)
+	let r <- Order(id).cancel()
+	expect r is Err(NotPlaced)
 }

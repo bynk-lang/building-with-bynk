@@ -17,7 +17,7 @@ shop.orders:
   ✓ a confirmed order is placed, and can be cancelled once
   ✓ a rejected order cannot be cancelled
   ✓ an order is shown to its owner, and to nobody else
-  ✓ an order is only cancelled after it was placed
+  ✓ an opened order that was never placed cannot be cancelled
 
 shop.payments:
   ✓ a charge within the limit is authorised

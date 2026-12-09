@@ -1,5 +1,0 @@
-  ✗ an order is only cancelled after it was placed
-    history property failed after 41 runs (seed 0x6948d36)
-  shrunk sequence:  [Open({"sku":"yekvfdjg","qty":238,
-                      "cents":2366505}), Cancel()]
-  reproduce: bynk test tests/shop/orders.bynk --seed 0x6948d36

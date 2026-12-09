@@ -18,6 +18,7 @@ chapter-04/no-arrow	fail	bynk.effect.unbound_effect
 chapter-05/query-boundary	fail	bynk.types.query_at_boundary
 chapter-05/no-ttl	fail	bynk.store.cache_ttl_required
 chapter-06/self-reference	fail	bynk.cell.self_reference
+chapter-06/broken-cancel	warn	bynk.transition.may_violate
 chapter-06/restates	fail	bynk.history.restates_invariant
 chapter-07/admin-in-sum	fail	bynk.actor.refinement_in_sum
 chapter-07/visitor-first	fail	bynk.actor.unreachable_sum_arm

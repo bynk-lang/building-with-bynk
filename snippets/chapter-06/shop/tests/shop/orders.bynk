@@ -119,10 +119,14 @@ case "releasing a hold puts its stock back, once" {
 	expect second == 10
 }
 
-property "an order is only cancelled after it was placed" {
-	for all run: History[Order] {
-		expect run.all((s) => (s.new.status is Cancelled
-			&& !(s.old.status is Cancelled))
-			implies s.old.status is Placed)
+case "an opened order that was never placed cannot be cancelled" {
+	let id = orderIdFrom("o11")
+	let line = OrderLine {
+		sku: skuFrom("widget"),
+		qty: 1,
+		cents: 100,
 	}
+	let _ <- Order(id).open(line)
+	let r <- Order(id).cancel()
+	expect r is Err(NotPlaced)
 }

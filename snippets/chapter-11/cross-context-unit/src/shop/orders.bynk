@@ -78,6 +78,10 @@ agent Order {
 	transition cancelled_is_final:
 		old.status is Cancelled implies new.status is Cancelled
 
+	transition cancelled_only_once_placed:
+		(new.status is Cancelled && !(old.status is Cancelled))
+			implies old.status is Placed
+
 	on call open(
 		who: String,
 		wanted: OrderLine

@@ -13,6 +13,6 @@ shop.orders:
   ✓ a confirmed order is placed, and can be cancelled once
   ✓ a rejected order cannot be cancelled
   ✓ releasing a hold puts its stock back, once
-  ✓ an order is only cancelled after it was placed
+  ✓ an opened order that was never placed cannot be cancelled
 
 13 passed, 0 failed.

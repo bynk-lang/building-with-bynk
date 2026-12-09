@@ -13,7 +13,7 @@
 = Testing at three tiers <testing-at-three-tiers>
 
 The shop has been tested since chapter 2, one chapter's worth at a time. It
-now has a suite per context, property tests that drive whole histories, stubs
+now has a suite per context, transitions checked on every commit, stubs
 and observation at capability seams, Node tests for its binding, transcripts
 replayed against `bynk dev`, and an end-to-end script in the shop's own
 repository. That is a lot of testing, and it was all added as each chapter
@@ -94,7 +94,7 @@ and `Fetch.send` faults, so a unit test never reaches the network by
 accident. Chapter 9's "fails closed" case relied on exactly that `Secrets`
 double.
 
-Most of the shop's 30 cases are `unit` cases, and that is the right
+Most of the shop's 32 cases are `unit` cases, and that is the right
 proportion. They are fast, they don't flake, and a failure points at one
 unit.
 
