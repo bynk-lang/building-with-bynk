@@ -26,8 +26,8 @@ order that was placed and one that was later cancelled.
 
 This chapter gives the order a life: a status that starts in one place, moves
 only in certain ways, and ends in a few. On the way it meets the two kinds of
-rule Bynk checks on every commit, `transition` and `invariant`, and a kind of
-test that drives an agent through whole histories rather than single calls.
+rule Bynk checks on every commit, `transition` and `invariant`, and what those
+rules do for the tests you write.
 
 == The Durable Object you would write <ix-guide-06-the-durable-object-you-would-write>
 
@@ -212,7 +212,7 @@ A `:=` that reads its own field is a read-modify-write, and Bynk wants it
 spelled as one: `available.update((v) => v - qty)`, which says that the new
 value depends on the old.
 
-== Testing a life, not a moment <ix-guide-06-testing-a-life>
+== Testing the moves <ix-guide-06-testing-a-life>
 
 #lead-in[
 Four new cases test single moves:
@@ -224,14 +224,23 @@ Four new cases test single moves:
   lang: "bynk",
 )
 
-The cases are ordinary, and they test more than they say. Every commit a case
-makes is checked against all three transitions, so a case that cancels an
-order also checks that the order was placed, whatever its own `expect` is
-about.
+The cases are ordinary, and every commit they make is checked against all
+three transitions, whatever their own `expect` is about.
 
 #lead-in[
-To see what that buys, break `cancel` so that it also cancels an `Opened`
-order, and run the suite. The part of the output that matters:
+Break `cancel` so that it also cancels an `Opened` order:
+]
+
+#code-listing(
+  [A broken `cancel`],
+  read("../snippets/chapter-06/broken-cancel.diff"),
+  lang: "diff",
+)
+
+#lead-in[
+The compiler warns that `cancel()` can now move `status` from `Opened` to
+`Cancelled` (`bynk.transition.may_violate`). Run the suite anyway, and the
+part of the output that matters is:
 ]
 
 #code-listing(
@@ -240,19 +249,24 @@ order, and run the suite. The part of the output that matters:
   lang: "text",
 )
 
-`cancel` ran and returned `Ok`, but the commit broke
-`cancelled_only_once_placed`, so the runtime refused to store it and the case
-failed with the rule's name. Any case in any suite that makes that move fails
-the same way. In production the request ends in a `500`, and no order is
-cancelled that shouldn't be.
+The handler set the status and returned `Ok`, but its commit broke
+`cancelled_only_once_placed`. The runtime refused to store it, the call
+faulted, and the case failed with the rule's name before its `expect` ran.
+
+That case would have caught the bug without the transition: it expects
+`Err(NotPlaced)`. What the transition adds is not a test this case lacked. It
+is the same check in every case in every suite, including ones that cancel an
+order on the way to testing something else, and in production, where the
+request ends in a `500` and no order is cancelled that shouldn't be.
 
 Bynk can also test whole lives. A history property, `for all run:
 History[Inventory]`, asks the test runner to generate runs of an agent: random
 sequences of its handler calls, with arguments drawn from their types, each
 against a fresh agent with its real handlers and its real rules.#footnote[
   The Bynk Book's testing reference, “History properties”.
-] It is for claims that span steps, such as "stock is never made from
-nothing", which no single move shows.
+] It is for claims that span steps, such as "what is available plus what is
+held changes only when stock is restocked", which no single move shows. The
+first one this chapter writes is one the compiler refuses.
 
 #lead-in[
 There is one property you shouldn't write, and the compiler stops you. Test
@@ -297,9 +311,9 @@ caller learns nothing it can act on. That is right for bugs and wrong for
 anything a customer can cause, which is why `cancel` still returns
 `Err(NotPlaced)` instead of leaning on a transition.
 
-A history property is a sample, not a proof. It runs a bounded number of
-bounded histories, and a bug that needs a long, particular run can hide from
-it.
+A transition is checked only on the commits that happen. It says nothing
+about a move no case and no request makes, so a test still has to reach the
+move for the rule to be tested at all.
 
 And the stored status is now part of the order's schema. Renaming a state, or
 adding one, changes what every stored order means, and the schema lock refuses

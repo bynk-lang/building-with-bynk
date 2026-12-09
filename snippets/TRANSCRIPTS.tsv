@@ -4,6 +4,9 @@
 #
 # test: the `bynk test .` output of the project, from its `Running tests...`
 # line to the end. scripts/check-book-tests.sh regenerates and diffs it.
+# test-fail: the same, for a run that is meant to fail, so a chapter can print a
+# failure report. The project must build and `bynk test` must exit 1. A test or
+# test-fail row may add two columns, the first and last lines of the part quoted.
 # http: `curl` requests against `bynk dev` serving the project, each followed by
 # the status and body it answers with (the status alone for an empty body). A body may wrap onto indented
 # continuation lines; the gate strips each one's indentation and joins them with
@@ -41,6 +44,7 @@ chapter-05/test-run.txt	test	chapter-05/shop
 chapter-05/responses.txt	http	chapter-05/shop
 chapter-06/test-run.txt	test	chapter-06/shop
 chapter-06/responses.txt	http	chapter-06/shop
+chapter-06/transition-failure.txt	test-fail	chapter-06/broken-cancel	InvariantViolation Order.cancelled_only_once_placed { agent: 'Order', invariant: 'cancelled_only_once_placed' }	    Error: InvariantViolation: Order.cancelled_only_once_placed
 chapter-07/test-run.txt	test	chapter-07/shop
 chapter-07/responses.txt	http	chapter-07/shop	--var AUTH_JWT_SECRET:not-a-secret
 chapter-08/test-run.txt	test	chapter-08/shop
