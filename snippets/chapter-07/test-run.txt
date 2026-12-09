@@ -14,6 +14,6 @@ shop.orders:
   ✓ a rejected order cannot be cancelled
   ✓ releasing a hold puts its stock back, once
   ✓ an order is visible to its owner, and to nobody else
-  ✓ an order is only cancelled after it was placed
+  ✓ an opened order that was never placed cannot be cancelled
 
 14 passed, 0 failed.

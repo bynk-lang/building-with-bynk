@@ -1,6 +1,6 @@
 --- a/src/shop/orders.bynk
 +++ b/src/shop/orders.bynk
-@@ -269,10 +316,10 @@
+@@ -273,10 +320,10 @@
  
  	on GET("/orders/:id") (id: OrderId)
  		-> Effect[HttpResult[OrderView]]
@@ -13,7 +13,7 @@
  			None => NotFound,
  			Some(v) => Ok(v),
  		}
-@@ -280,10 +327,10 @@
+@@ -284,10 +331,10 @@
  
  	on POST("/orders/:id/cancel") (id: OrderId)
  		-> Effect[HttpResult[OrderView]]
@@ -26,7 +26,7 @@
  			None => NotFound,
  			Some(v) => {
  				let r <- Order(id).cancel()
-@@ -308,17 +356,20 @@
+@@ -312,17 +360,20 @@
  
  	on PUT("/stock/:sku") (sku: Sku, body: StockRequest)
  		-> Effect[HttpResult[Int]]

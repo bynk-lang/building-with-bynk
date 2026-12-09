@@ -35,7 +35,7 @@
  What the customer is buying: one sku, how many, and the agreed price.
  ---
  type OrderLine = {
-@@ -199,7 +218,7 @@
+@@ -203,7 +222,7 @@
  	on PUT("/orders/:id") (id: OrderId, body: OrderLine)
  		-> Effect[HttpResult[OrderView]]
  		by c: Customer
@@ -44,7 +44,7 @@
  	{
  		match total(body) {
  			Err(_) => UnprocessableEntity(
-@@ -238,6 +254,14 @@
+@@ -242,6 +258,14 @@
  									},
  									Ok(_) => {
  										let _ <- Order(id).confirm()
@@ -59,7 +59,7 @@
  										do Logger
  											.info("order for \(t) cents")
  											.detach()
-@@ -273,6 +297,7 @@
+@@ -277,6 +301,7 @@
  	on POST("/orders/:id/cancel") (id: OrderId)
  		-> Effect[HttpResult[OrderView]]
  		by c: Customer
@@ -67,7 +67,7 @@
  	{
  		let o <- Order(id).view()
  		match shown(id, o, c.identity) {
-@@ -285,6 +310,14 @@
+@@ -289,6 +314,14 @@
  					),
  					Ok(_) => {
  						let _ <- Stock.release(v.sku, id)

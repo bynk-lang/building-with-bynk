@@ -1,6 +1,6 @@
 --- a/src/shop/orders.bynk
 +++ b/src/shop/orders.bynk
-@@ -70,7 +125,8 @@
+@@ -70,7 +129,8 @@
  ---
  The stock of one product. `available` is what can still be sold; a
  reservation moves units out of it into `holds`, keyed by order id, so
@@ -10,7 +10,7 @@
  ---
  agent Inventory {
  	key sku: Sku
-@@ -78,6 +134,9 @@
+@@ -78,6 +138,9 @@
  	store available: Cell[Int]
  	store holds: Map[String, Hold]
  
@@ -20,7 +20,7 @@
  	on call restock(qty: Quantity) -> Effect[Int] {
  		let _ <- available.update((v) => v + qty)
  		available
-@@ -103,6 +162,18 @@
+@@ -103,6 +166,18 @@
  		}
  	}
  
