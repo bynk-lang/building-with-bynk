@@ -248,15 +248,31 @@
 // The space between two parts, equal to the blank line it replaces.
 #let listing-part-gap = 1.84em
 
-#let listing-parts(source) = {
+#let listing-parts(source, lang: "text") = {
   let lines = source.split("\n")
   if lines.len() <= listing-whole-lines { return (source,) }
   let parts = ()
   let current = ()
+  // The Bynk grammar highlights a doc block (`---` … `---`) and a `"""` string
+  // across lines, but each part is highlighted on its own, so a blank line
+  // inside one of them is not a split point: `open` is the marker that will
+  // close the construct the current line is in, or none. Other languages (a
+  // diff's ` ---` context line, say) split at every blank line as before.
+  let bynk = lang == "bynk"
+  let open = none
   for line in lines {
-    if line.trim() == "" {
+    let t = line.trim()
+    let triple = calc.odd(line.matches("\"\"\"").len())
+    if open != none {
+      current.push(line)
+      if (open == "\"\"\"" and triple) or (open != "\"\"\"" and t == open) { open = none }
+    } else if t == "" {
       if current.len() > 0 { parts.push(current); current = () }
-    } else { current.push(line) }
+    } else {
+      current.push(line)
+      if bynk and t.match(regex("^-{3,}$")) != none { open = t }
+      if bynk and open == none and triple { open = "\"\"\"" }
+    }
   }
   if current.len() > 0 { parts.push(current) }
   // Merge any part of fewer than three lines into the next (the last into the
@@ -274,7 +290,7 @@
 }
 
 #let code-listing(title, source, lang: "text", breakable: false) = {
-  let parts = if breakable { (source,) } else { listing-parts(source) }
+  let parts = if breakable { (source,) } else { listing-parts(source, lang: lang) }
   let long-part = parts.any(p => p.split("\n").len() > 2 * listing-whole-lines)
   let can-break = breakable or long-part or parts.len() > 1
   block(breakable: can-break, above: 1.2em, below: 1.2em)[

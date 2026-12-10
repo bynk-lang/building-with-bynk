@@ -18,6 +18,7 @@ scope: source.bynk
 contexts:
   main:
     - include: doc-comments
+    - include: doc-lines
     - include: comments
     - include: strings
     - include: numbers
@@ -27,34 +28,76 @@ contexts:
     - include: user-types
     - include: operators
 
-  # A doc comment is the prose between two `---` lines, each alone on its
-  # line. It must match before `--`, which would take the fence as a line
-  # comment and highlight the prose as code.
+  # A doc block is the prose between two marker lines of the same length, each
+  # alone on its line: `---`, `----`, or five or more dashes (ADR 0449). One
+  # rule per length, so a `---` inside a `----` block does not close it.
   doc-comments:
     - match: '^\s*---\s*$'
       scope: punctuation.definition.comment.begin.bynk
-      push: doc-comment-body
+      push: doc-comment-body-3
+    - match: '^\s*----\s*$'
+      scope: punctuation.definition.comment.begin.bynk
+      push: doc-comment-body-4
+    - match: '^\s*-{5,}\s*$'
+      scope: punctuation.definition.comment.begin.bynk
+      push: doc-comment-body-long
 
-  doc-comment-body:
+  doc-comment-body-3:
     - meta_scope: comment.block.documentation.bynk
     - match: '^\s*---\s*$'
       scope: punctuation.definition.comment.end.bynk
       pop: true
 
-  comments:
-    - match: '--.*$'
-      scope: comment.line.double-dash.bynk
+  doc-comment-body-4:
+    - meta_scope: comment.block.documentation.bynk
+    - match: '^\s*----\s*$'
+      scope: punctuation.definition.comment.end.bynk
+      pop: true
 
+  doc-comment-body-long:
+    - meta_scope: comment.block.documentation.bynk
+    - match: '^\s*-{5,}\s*$'
+      scope: punctuation.definition.comment.end.bynk
+      pop: true
+
+  # A one-line doc (#2203): three or more dashes, a space or tab, then text,
+  # first on its line. A marker alone on its line is a doc block, above.
+  doc-lines:
+    - match: '^\s*-{3,}[ \t]+\S.*$'
+      scope: comment.line.documentation.bynk
+
+  # A line comment is `//` to the end of the line, anywhere on it (#2203).
+  # `--` was the old spelling and is now an error, so it is not a comment here.
+  comments:
+    - match: '//.*$'
+      scope: comment.line.double-slash.bynk
+
+  # A multi-line string (`"""`, optionally tagged, as in `"""sql`) runs to the
+  # closing-delimiter line: indentation, then `"""` not followed by an
+  # identifier character or a quote. It must match before the one-line `"`.
   strings:
+    - match: '"""[A-Za-z0-9_]*'
+      scope: punctuation.definition.string.begin.bynk
+      push: multiline-string-body
     - match: '"'
       scope: punctuation.definition.string.begin.bynk
       push: string-body
+
+  multiline-string-body:
+    - meta_scope: string.quoted.triple.bynk
+    - match: '^\s*"""(?![A-Za-z0-9_"])'
+      scope: punctuation.definition.string.end.bynk
+      pop: true
+    - include: string-escapes
 
   string-body:
     - meta_scope: string.quoted.double.bynk
     - match: '"'
       scope: punctuation.definition.string.end.bynk
       pop: true
+    - include: string-escapes
+
+  string-escapes:
     - match: '\\[nt"\\]'
       scope: constant.character.escape.bynk
     - match: '\\\('
