@@ -269,8 +269,12 @@ The whole run:
   breakable: true,
 )
 
-`order for 7500 cents` is the orders Worker's own `Logger` line, printed by
-the real Worker the `system` case stood up.
+The orders Worker the `system` case stood up logged `order for 7500 cents`,
+but the run doesn't show it: a case that passes keeps its Workers' logs to
+itself. A case that fails prints them under its report, and `bynk test --logs`
+prints them for every case.#footnote[
+  The Bynk Book's testing reference, “Logs”.
+]
 
 == What it costs <ix-guide-11-what-it-costs>
 
