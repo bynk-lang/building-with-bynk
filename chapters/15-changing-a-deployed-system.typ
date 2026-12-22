@@ -1,4 +1,9 @@
 #import "../template.typ": code-listing, compiler-message, lead-in
+#import "../metadata.typ": book-meta
+
+#let source-lines(path, start, end) = {
+  read(path).split("\n").slice(start, end).join("\n")
+}
 
 = Changing a deployed system <changing-a-deployed-system>
 
@@ -69,14 +74,15 @@ guessed at. That gives three rules:
 - *Adding a store field is safe.* An agent loaded with state from before the
   field existed gets the field's initial value. Nothing needs migrating, and
   the next build records the new field in the lock.
-- *Removing or retyping a store field is refused.* Adding a state to the
-  `Status` enum counts as retyping `status`, so the order's lifecycle is under
-  the same rule.
+- *Removing or retyping a store field is refused*, unless the agent says how to
+  carry the old data across. The `Status` enum is under the same rule: removing
+  or renaming a state is refused. Adding one is safe, because no stored order
+  can hold it yet.
 - *Tightening a type is a warning.* If the shop narrowed `Quantity` from
   `InRange(1, 1000)` to `InRange(1, 100)`, the check warns that the refinement
   on `Order.line`'s stored type changed (`bynk.agent.refinement_changed`).
-  Every `Order` and every `Hold` that stored a larger quantity would fault the
-  next time it loaded. Bynk doesn't coerce the value or drop it, because stored
+  Every `Order` that stored a larger quantity would fault the next time it
+  loaded. Bynk doesn't coerce the value or drop it, because stored
   data that no longer fits looks exactly like corrupted data. It is a warning
   because widening a refinement is safe, and the check can't always tell which
   way you went.
@@ -91,19 +97,76 @@ changed in a way deployed data cannot be read through — field(s) removed:
 units
 ]
 
-There is no migration step in the language yet; the release notes say a
-declared one is coming. Until then a change that would break stored data is
-made in two moves, by convention: add a new field of the new type, write it
-from the handlers that change the state, and read the old one only when the
-new one isn't there yet. That is the hand-written migration above, done lazily,
-one field at a time. The old field stays, in the code and in the lock, which
-refuses its removal. An agent that was never deployed has nothing to protect:
-delete its entry from the lock to record the new shape as a fresh baseline.
+A refused change needs a _migration step_, which says how a stored record
+becomes one the new code can read.
+
+#lead-in[
+Take the change made by hand at the start of the chapter: an order's owner
+becomes a record, with the time the order was opened. The store field is now
+`Cell[Owner]`, and the step sits in the agent, before its handlers:
+]
+
+#code-listing(
+  [A migration step for `Order`],
+  source-lines("../snippets/chapter-15/migrate/src/shop/orders.bynk", 92, 107)
+    + "\n\n"
+    + source-lines("../snippets/chapter-15/migrate/src/shop/orders.bynk", 129, 135),
+  lang: "bynk",
+  breakable: true,
+)
+
+`from 1` is a version the lock recorded, and `OrderV1` names the fields of that
+version the step reads. The build checks it against the lock, so it can't
+drift from what was stored. The step has to account for every change since: a
+retyped field is assigned, and a removed one is read or given up with `drop`.
+Leave one out and the refusal stands. `status` and `line` didn't change, so they
+are carried over without being mentioned. A step is pure. It can't call a
+capability, so it can't ask what the time is, and an order from before the
+change has no `since` to give.
+
+A record is migrated when its agent next loads it, and written back in the new
+shape by the next handler that commits a change. Like the hand-written version,
+the step runs object by object, as each one wakes. What has gone is the version
+number you kept yourself.
+
+#lead-in[
+A test can start from an old record. `seed` stores one in the shape the lock
+holds for the version it names, and the first call migrates it:
+]
+
+#code-listing(
+  [Testing the step against a version 1 record],
+  source-lines("../snippets/chapter-15/migrate/tests/shop/orders.bynk", 2, 13),
+  lang: "bynk",
+)
+
+The shop doesn't need this change, so the chapter's project leaves it out.
+
+An order nobody loads stays at version 1, so the step has to stay in the code
+until no such order is left. `bynk migrate status` lists each agent's version,
+its steps, and its _floor_: the oldest version any instance may still hold.
+`bynk migrate sweep` wakes every stored instance in the deployed Workers, so
+that each one migrates, and raises the floor in the lock when a single run has
+covered every environment. A step below the floor can be deleted, and the
+build says so.
+
+The sweep has one gap at #book-meta.bynk-version: it looks in a single
+Cloudflare account. If staging and production are in different accounts, it can
+raise the floor over orders it never saw, so keep the steps
+(bynk-lang/bynk\#5575).
+
+Some changes need no step. A store field that is only renamed says so where it
+is declared, as in `store sold: Cell[Int] replaces units`, and keeps its data.
+An agent that was never deployed has nothing to protect: delete its entry from
+the lock to record the new shape as a fresh baseline.
 
 Agents themselves need care too. Chapter 12 showed that `bynk deploy`
 declares each agent's Durable Object class and lets Cloudflare create what is
-missing. Deleting or renaming an agent leaves its stored data behind, under a
-class the code no longer declares, and Bynk never makes that decision for you.
+missing. Deleting or renaming an agent the lock records would strand its stored
+data, so the check refuses it (`bynk.agent.class_removed`) until the code says
+what became of the old one. `agent Skus replaces Catalogue` moves the data to
+the new name. `removed agent Catalogue` deletes it, once the deploy has been told
+by name that it may.
 
 == Events <ix-guide-15-events>
 
@@ -230,16 +293,13 @@ and a `409` in production needs a push that went around `bynk deploy`.
 
 == What 1.0 is still to settle <ix-guide-15-what-1-0-is-still-to-settle>
 
-Bynk is pre-1.0, and the honest summary of this chapter is that it _detects_
-change much better than it _manages_ it.
+Bynk is pre-1.0. Stored state has a migration. For events and calls, the
+honest summary of this chapter is that Bynk _detects_ change much better than
+it _manages_ it.
 
 - *Two contract versions at once.* A contract change is a coordinated deploy
   of every context it touches. There is no way to serve the old contract and
   the new one together while callers move over.
-- *Migrating agent state.* Additive changes are automatic, and breaking ones
-  are refused at build by the lock and at load by the runtime. What is missing
-  is the migration itself: no migration step in the language yet, and no way to
-  run one across every instance.
 - *Events after the fact.* There is no replay. A ledger added to a running
   shop starts from the next event, and one that missed events can't catch
   up. Replay is designed and scheduled before 1.0 but not built, and so are
@@ -263,6 +323,13 @@ the deploy goes through `bynk deploy`.
 But the checks only say no. When the answer is "deploy everything together"
 there is no partial step, and when the answer is a `RehydrationViolation`,
 the data is still there and still unreadable, and the fix is yours to write.
+
+A migration step is yours to write too, and it goes one way. Once an order has
+been written at version 2, the version 1 code faults on it rather than misread
+it, so rolling back past a migration stops those orders until you roll forward
+again. The step and its old type stay in the agent until a sweep retires them,
+and a sweep wakes every stored instance, with a Cloudflare token that can edit
+your Workers.
 
 == Where this leaves the shop <ix-guide-15-where-this-leaves-the-shop>
 

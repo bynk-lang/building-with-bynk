@@ -1,0 +1,94 @@
+context shop.ledger
+
+uses shop.values
+consumes shop.orders
+consumes bynk { Idempotency, Claim, EventEnvelope }
+
+---
+Staff: anyone with a token signed with the shop's secret. Only an admin
+reads the books.
+---
+type StaffId = String where NonEmpty
+
+actor Staff {
+	auth = Bearer(
+		secret = "AUTH_JWT_SECRET"
+	),
+	identity = StaffId
+}
+
+actor Admin = Staff where claims.getBool("admin") == Some(true)
+
+---
+The books at a glance: orders standing, units sold, and what they come to.
+---
+type Totals = {
+	orders: Int,
+	units: Int,
+	cents: Int,
+}
+
+---
+The books. One instance, `Books("main")`, since each total is one number.
+The ledger learns of orders only from events, so it is never asked to
+agree with orders inside a request.
+---
+agent Books {
+	key id: String
+
+	store orders: Cell[Int]
+	store units: Cell[Int]
+	store cents: Cell[Int]
+
+	on call placed(qty: Int, amount: Int) -> Effect[()] {
+		let _ <- orders.update((v) => v + 1)
+		let _ <- units.update((v) => v + qty)
+		let _ <- cents.update((v) => v + amount)
+	}
+
+	on call cancelled(qty: Int, amount: Int) -> Effect[()] {
+		let _ <- orders.update((v) => v - 1)
+		let _ <- units.update((v) => v - qty)
+		let _ <- cents.update((v) => v - amount)
+	}
+
+	on call totals() -> Effect[Totals] {
+		Totals {
+			orders: orders,
+			units: units,
+			cents: cents,
+		}
+	}
+}
+
+---
+Delivery is at least once by design, so each subscriber claims the
+event's id with `Idempotency` before it counts the order, and a repeat
+is dropped.
+---
+service OnPlaced from Events(OrderPlaced) {
+	on event(e: OrderPlaced, env: EventEnvelope)
+		-> Effect[()]
+		given Idempotency
+	{
+		let Claim.Claimed <- Idempotency.claim(env.eventId, 7.days) else {}
+		let _ <- Books("main").placed(e.qty, e.qty * e.cents)
+	}
+}
+
+service OnCancelled from Events(OrderCancelled) {
+	on event(e: OrderCancelled, env: EventEnvelope)
+		-> Effect[()]
+		given Idempotency
+	{
+		let Claim.Claimed <- Idempotency.claim(env.eventId, 7.days) else {}
+		let _ <- Books("main").cancelled(e.qty, e.qty * e.cents)
+	}
+}
+
+service api from http {
+	on GET("/totals") () -> Effect[HttpResult[Totals]] by a: Admin {
+		let t <- Books("main").totals()
+		Ok(t)
+	}
+}
