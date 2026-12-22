@@ -1,0 +1,13 @@
+suite shop.orders
+
+case "an order stored at version 1 keeps its owner" {
+	let id = orderIdFrom("o1")
+	seed Order(id) at 1 {
+		status: Placed,
+		owner: "alice",
+		line: None,
+	}
+	let o <- Order(id).view()
+	expect o.owner == "alice"
+	expect o.status == Placed
+}

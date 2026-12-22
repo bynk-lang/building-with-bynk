@@ -13,6 +13,7 @@ snippets/**/bynk.schema.lock
 !snippets/chapter-13/shop/bynk.schema.lock
 !snippets/chapter-14/shop/bynk.schema.lock
 !snippets/chapter-15/shop/bynk.schema.lock
+!snippets/chapter-15/migrate/bynk.schema.lock
 !snippets/chapter-15/no-default/bynk.schema.lock
 !snippets/chapter-15/skew/bynk.schema.lock
 

@@ -316,8 +316,8 @@ about a move no case and no request makes, so a test still has to reach the
 move for the rule to be tested at all.
 
 And the stored status is now part of the order's schema. Renaming a state, or
-adding one, changes what every stored order means, and the schema lock refuses
-it: chapter 15's subject.
+removing one, leaves stored orders the new code can't read, and the schema lock
+refuses it: chapter 15's subject.
 
 == Where this leaves the order <ix-guide-06-where-this-leaves-the-order>
 

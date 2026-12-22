@@ -185,7 +185,8 @@ the issue, as `brief.md` asks.
     consumer. Closes chapter 8's gap.
 15. **Changing a deployed system**
     What outlives a deploy: stored state, events, calls. Stored state:
-    rehydration validation. Events: `OrderPlaced` gains
+    rehydration validation; a `migrate from 1` step for `Order.owner`, tested
+    with `seed`; `bynk migrate status` and `sweep`, and the floor. Events: `OrderPlaced` gains
     `customer: String = ""`; the `bynk.schema.lock` diff (schema 1 → 2;
     committed locks are gated); refusal `bynk.event.non_additive_schema_change`
     at check time. Calls: the shop has charged the unit price since chapter

@@ -70,7 +70,7 @@ deploy to:
   `wrangler.toml` declares each class, and Cloudflare creates whichever
   namespaces are missing. There is no migration tag to keep in step, as
   chapter 4 said. Chapter 15 comes back to removing or renaming an agent,
-  which Bynk never does for you.
+  which you have to declare.
 - *`secret set`* lines, marked with how Bynk knows the name. Two are
   `declared`: the `Customer` actor in orders, which `Admin` refines, verifies
   tokens with `AUTH_JWT_SECRET`, and the `ProcessorHook` actor in payments
