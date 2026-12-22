@@ -274,9 +274,7 @@ records the chapter 14 shop as live, pushing orders alone is refused:
 #compiler-message(read("../snippets/chapter-15/skew-orders.txt"))
 
 The new orders would send a hash the live payments rejects. The remedy is in
-the message: deploy the whole project, so that both sides move together. A
-contract change is a coordinated deploy. Bynk doesn't run two versions of a
-contract side by side.
+the message: deploy the whole project, so that both sides move together.
 
 #lead-in[
 The same check runs in the other direction. Pushing payments alone, with the
@@ -285,6 +283,16 @@ every call, and that is refused too:
 ]
 
 #compiler-message(read("../snippets/chapter-15/skew-payments.txt"))
+
+This change is a _breaking_ one: the live orders Worker sends `cents`, and the
+new payments needs `amount`. A change the live callers can live with, such as
+an extra optional parameter, or a new field in a record that payments returns,
+is _compatible_, and needn't wait for them. Deploy the callee first, with
+`bynk deploy --context shop.payments --accept-compatible-skew`. Bynk records
+the older contract in `bynk.contracts.lock`, which you commit, and builds
+payments to answer it as well as its own until the callers catch up. The flag
+never lets a breaking change through, and it never lets a caller go ahead of
+its callee.
 
 The lock records both halves of each contract: what every live Worker
 provides, and what it was compiled to expect of the contexts it calls. So a
@@ -297,14 +305,15 @@ Bynk is pre-1.0. Stored state has a migration. For events and calls, the
 honest summary of this chapter is that Bynk _detects_ change much better than
 it _manages_ it.
 
-- *Two contract versions at once.* A contract change is a coordinated deploy
-  of every context it touches. There is no way to serve the old contract and
+- *Breaking a contract gradually.* A callee can answer an older contract that
+  is compatible with its own. A breaking change is still a coordinated deploy
+  of every context it touches: there is no way to serve the old contract and
   the new one together while callers move over.
 - *Events after the fact.* There is no replay. A ledger added to a running
   shop starts from the next event, and one that missed events can't catch
-  up. Replay is designed and scheduled before 1.0 but not built, and so are
+  up. Replay is designed but not built, and the roadmap defers it. It puts
   sagas, the coordinated multi-step workflows that would make chapter 8's
-  release-and-reject compensation safe across a crash.#footnote[
+  release-and-reject compensation safe across a crash, after 1.0.#footnote[
     The Bynk Book, “Versioning & roadmap”.
   ]
 - *Delivery you can replay.* Events are delivered at least once, through a
@@ -320,8 +329,8 @@ request fails, and an event with a missing field is found by the subscriber
 that throws on it. Here both are found before anything is deployed, as long as
 the deploy goes through `bynk deploy`.
 
-But the checks only say no. When the answer is "deploy everything together"
-there is no partial step, and when the answer is a `RehydrationViolation`,
+But the checks mostly say no. When the change is a breaking one and the answer
+is "deploy everything together", there is no partial step, and when the answer is a `RehydrationViolation`,
 the data is still there and still unreadable, and the fix is yours to write.
 
 A migration step is yours to write too, and it goes one way. Once an order has

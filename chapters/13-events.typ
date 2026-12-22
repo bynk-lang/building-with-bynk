@@ -260,12 +260,13 @@ Orders can't tell whether the ledger counted an order, and nothing reconciles
 the two. If the books are wrong, the evidence is a message in the ledger's
 dead-letter queue.
 
-Ordering holds within one handler's emissions, and across one agent's
-successive calls, but not across concurrent requests. A customer who cancels
-while the placement is still being delivered could have the ledger see the
-cancellation first, and the books would dip below zero for a moment. The
-ledger doesn't refuse that with an invariant, because refusing the
-cancellation would lose it.
+Nor is order promised. On Workers each event is a message of its own, and a
+queue doesn't promise to deliver its messages in the order they were sent, not
+even two that one handler emitted. A customer who cancels soon after placing an
+order could have the ledger see the cancellation first, and the books would dip
+below zero for a moment. The ledger doesn't refuse that with an invariant,
+because refusing the cancellation would lose it. A subscriber that needs the
+order has to carry it, as a sequence number in the event.
 
 And there is still no log to replay from. A dead-lettered event can be
 redriven by hand, but an event the ledger never received can't be reconstructed.
