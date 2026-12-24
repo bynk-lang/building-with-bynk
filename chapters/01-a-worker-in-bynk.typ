@@ -80,9 +80,10 @@ one), check it, and put the programs on your `PATH`:
   lang: "sh",
 )
 
-Pin the version. Bynk is not yet at 1.0, the language still changes between
-releases, and every listing in this book is checked against #v and no
-other.#footnote[
+Pin the version. From 1.0, Bynk promises that a program using nothing
+experimental keeps compiling on every later 1.x release, but the tools' output
+and the formatter's layout can still change, and every listing in this book is
+checked against #v and no other.#footnote[
   The Bynk Book's “Install” page covers building from source with Cargo, and
   the other platforms.
 ]
@@ -374,9 +375,10 @@ details. None of this was in `src/hello.bynk`, and none of it will need to be.
 
 == What it costs <ix-guide-01-what-it-costs>
 
-You have a new toolchain to install and pin, and a language that is not yet
-at 1.0. Releases come often and can change what compiles: this book holds
-itself to one release, and so should your project.
+You have a new toolchain to install and pin, and a language that has only just
+reached 1.0. A later 1.x release should compile what this one does, but it can
+add a warning or lay a file out differently: this book holds itself to one
+release, and so should your project.
 
 You give up some control of the Worker. The router, the headers and the
 `wrangler.toml` are the compiler's, not yours, so a behaviour you want that
