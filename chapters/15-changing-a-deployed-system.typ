@@ -1,5 +1,4 @@
 #import "../template.typ": code-listing, compiler-message, lead-in
-#import "../metadata.typ": book-meta
 
 #let source-lines(path, start, end) = {
   read(path).split("\n").slice(start, end).join("\n")
