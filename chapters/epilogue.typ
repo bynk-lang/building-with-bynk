@@ -90,7 +90,8 @@ for a chapter.
 
 == The canary <ix-guide-epilogue-the-canary>
 
-Bynk is pre-1.0, and its releases change things. The organisation's
+Bynk 1.0 promises to keep compiling what it compiles today, and the
+organisation tests that promise on its own code. Its
 _canary_ re-runs every enrolled repository's checks against each new release:
 the format check, the type check, the tests and, where it can, a deploy dry
 run. When something breaks, it opens an issue on that repository, and the
@@ -115,11 +116,9 @@ between contexts weren't signed, and a good deal of it couldn't be tested
 above the `unit` tier. Each was filed while the book was written, and each
 was fixed by the release this one uses.
 
-One limit is left to name. Chapter 15 says to keep old migration steps when
-staging and production are in different Cloudflare accounts, because
-`bynk migrate sweep` looks in only one (bynk-lang/bynk\#5575). It is fixed, but
-not in this release, and the appendix lists it. If a later pin needs another
-workaround, the chapter will say so where it bites, with its issue number.
+No chapter works around an open issue now. If a later pin needs a workaround,
+the chapter will say so where it bites, with its issue number, and the
+appendix will list it.
 
 If you find one this book missed, the place to say so is the issue tracker at
 `bynk-lang/bynk`. Most of the issues this book cites were found by writing it.

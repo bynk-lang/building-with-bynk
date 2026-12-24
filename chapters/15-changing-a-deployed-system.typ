@@ -150,10 +150,10 @@ that each one migrates, and raises the floor in the lock when a single run has
 covered every environment. A step below the floor can be deleted, and the
 build says so.
 
-The sweep has one gap at #book-meta.bynk-version: it looks in a single
-Cloudflare account. If staging and production are in different accounts, it can
-raise the floor over orders it never saw, so keep the steps
-(bynk-lang/bynk\#5575).
+Staging and production can be in different Cloudflare accounts. The sweep looks
+for each environment in the account `bynk deploy` recorded for it, or the one
+`--account` names, and raises no floor while it doesn't know an environment's
+account. One run over several accounts needs a token that reaches them all.
 
 Some changes need no step. A store field that is only renamed says so where it
 is declared, as in `store sold: Cell[Int] replaces units`, and keeps its data.
@@ -299,9 +299,9 @@ provides, and what it was compiled to expect of the contexts it calls. So a
 pushed context is checked against its callees and against its live callers,
 and a `409` in production needs a push that went around `bynk deploy`.
 
-== What 1.0 is still to settle <ix-guide-15-what-1-0-is-still-to-settle>
+== What 1.0 leaves for later <ix-guide-15-what-1-0-leaves-for-later>
 
-Bynk is pre-1.0. Stored state has a migration. For events and calls, the
+Stored state has a migration. For events and calls, the
 honest summary of this chapter is that Bynk _detects_ change much better than
 it _manages_ it.
 
@@ -311,9 +311,10 @@ it _manages_ it.
   the new one together while callers move over.
 - *Events after the fact.* There is no replay. A ledger added to a running
   shop starts from the next event, and one that missed events can't catch
-  up. Replay is designed but not built, and the roadmap defers it. It puts
-  sagas, the coordinated multi-step workflows that would make chapter 8's
-  release-and-reject compensation safe across a crash, after 1.0.#footnote[
+  up. Replay is designed but not built, and the roadmap defers it. It also
+  leaves sagas, the coordinated multi-step workflows that would make chapter 8's
+  release-and-reject compensation safe across a crash, to a later 1.x
+  release.#footnote[
     The Bynk Book, “Versioning & roadmap”.
   ]
 - *Delivery you can replay.* Events are delivered at least once, through a

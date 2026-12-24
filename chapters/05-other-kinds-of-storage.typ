@@ -26,9 +26,9 @@ a second agent, `Inventory`, and uses it to meet the rest of Bynk's storage:
 them. The last part of the chapter looks briefly at three more kinds the shop
 doesn't need: a `Log`, a `Cache` and Workers KV.
 
-This chapter is lighter than the last. Agents, `Cell` and the commit are the
-part of Bynk that 1.0 will hold stable; the richer storage kinds are newer, and
-may still change in small ways through 1.x.
+This chapter is lighter than the last. Agents, `Cell`, `Map` and the commit are
+part of Bynk's Foundations, which 1.x won't change; queries and the other
+storage kinds are newer, and can still gain features through 1.x.
 
 == The Durable Object you would write <ix-guide-05-the-durable-object-you-would-write>
 
@@ -281,9 +281,9 @@ Everything this chapter did to `orders.bynk`:
 
 == What it costs <ix-guide-05-what-it-costs>
 
-The storage kinds beyond `Cell` are the least settled part of this book. They
-work, and the shop depends on them, but they may move between releases more
-than the rest; the canary will say when a chapter here stops being true.
+The storage kinds beyond `Cell` and `Map`, and the queries that read them, are
+still growing. What this chapter uses keeps working through 1.x, but a later
+release may offer a shorter way to write it.
 
 The map is keyed by text, at the cost of one helper and a little type safety
 at the key.
