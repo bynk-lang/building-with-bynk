@@ -7,5 +7,5 @@
   year: "2026",
   // The Bynk release every example was checked against. CI requires it to
   // match BYNK_VERSION; the canary's bump pull request moves both.
-  bynk-version: "1.1.0", // bynk-pin
+  bynk-version: "1.2.0", // bynk-pin
 )
