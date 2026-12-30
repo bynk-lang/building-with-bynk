@@ -51,7 +51,7 @@ To find an abandoned hold, the inventory needs to know how old each one is:
 
 #code-listing(
   [Holds, and how long one may stand],
-  source-lines(inventory, 17, 42),
+  source-lines(inventory, 17, 34),
   lang: "bynk",
 )
 
@@ -61,7 +61,7 @@ To find an abandoned hold, the inventory needs to know how old each one is:
 
 #code-listing(
   [Reserving, with the time],
-  source-lines(inventory, 66, 88),
+  source-lines(inventory, 58, 74),
   lang: "bynk",
 )
 
@@ -71,7 +71,7 @@ which is new, turns it into a sale:
 
 #code-listing(
   [Committing a hold],
-  source-lines(inventory, 108, 118),
+  source-lines(inventory, 94, 99),
   lang: "bynk",
 )
 
@@ -82,7 +82,7 @@ sold twice. So orders now commits the hold once the payment is taken:
 
 #code-listing(
   [In orders, after the payment],
-  source-lines(orders, 259, 274),
+  source-lines(orders, 233, 240),
   lang: "bynk",
 )
 
@@ -105,13 +105,13 @@ list:
 
 #code-listing(
   [The catalogue],
-  source-lines(inventory, 157, 174),
+  source-lines(inventory, 128, 145),
   lang: "bynk",
 )
 
 #code-listing(
   [Restocking records the sku],
-  source-lines(inventory, 179, 185),
+  source-lines(inventory, 150, 156),
   lang: "bynk",
 )
 
@@ -125,7 +125,7 @@ itself as the value.
 
 #code-listing(
   [Releasing what is stale],
-  source-lines(inventory, 131, 147),
+  source-lines(inventory, 107, 118),
   lang: "bynk",
 )
 
@@ -137,7 +137,7 @@ And the sweeper itself:
 
 #code-listing(
   [The sweeper],
-  source-lines(inventory, 216, 238),
+  source-lines(inventory, 187, 209),
   lang: "bynk",
 )
 
@@ -251,7 +251,7 @@ The inventory consumes that queue:
 
 #code-listing(
   [Deliveries, from the warehouse],
-  source-lines(inventory, 239, 264),
+  source-lines(inventory, 210, 235),
   lang: "bynk",
 )
 
@@ -270,7 +270,7 @@ stocking a delivery has to be safe to repeat:
 
 #code-listing(
   [Receiving a delivery once],
-  source-lines(inventory, 89, 107),
+  source-lines(inventory, 75, 93),
   lang: "bynk",
 )
 

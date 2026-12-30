@@ -125,17 +125,12 @@ agent Inventory {
 		let already <- holds.contains(orderRef(order))
 		if already {
 			Ok(())
+		} else if available < qty {
+			Err(Insufficient)
 		} else {
-			if available < qty {
-				Err(Insufficient)
-			} else {
-				available := available - qty
-				let _ <- holds.put(orderRef(order), Hold {
-					order: order,
-					qty: qty,
-				})
-				Ok(())
-			}
+			available := available - qty
+			do holds.put(orderRef(order), Hold { order, qty })
+			Ok(())
 		}
 	}
 

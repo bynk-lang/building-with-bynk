@@ -168,7 +168,10 @@ used inside a function returning `Result`
 
 A handler returns an `HttpResult`, not a `Result`, so there is no `Err` for
 `?` to return. Something has to choose the status, and the handler is where
-that happens.
+that happens.#footnote[
+  A handler can use `?` on an `Option`, where a `None` answers `404`. Chapter 8
+  does.
+]
 
 == Effects, and when not to wait <ix-guide-03-effects>
 
@@ -183,16 +186,19 @@ log, call a service or read the clock, and it is trivial to test.#footnote[
 ]
 
 Calling an effect raises a question TypeScript leaves to `await`: does the
-handler wait for it? Bynk makes you answer at the call, with one of three
+handler wait for it? Bynk makes you answer at the call, with one of four
 spellings.
 
 - `let x <- op(…)` calls `op`, waits, and binds the value it returns.
-- `let _ <- op(…)` waits for an operation whose value you don't need.
+- `do op(…)` waits for an operation that returns nothing, an `Effect[()]`.
+- `let _ <- op(…)` waits for an operation that does return a value, and
+  throws the value away. Chapter 1's `let _ <- Logger.info(…)` works too, but
+  `do` says there was nothing to throw away.
 - `do op(…).detach()` stops waiting for it. `detach` is a method on any
   effect, and it returns an `Effect[()]` that completes at once, so the
   handler carries on and the response can go out before `op` has finished.
 
-There is no fourth spelling. A value you don't wait for has nowhere to go,
+There is no fifth spelling. A value you don't wait for has nowhere to go,
 so `detach` gives back `()`, and what becomes of a failure is the subject of
 the next few paragraphs.#footnote[
   The Bynk Book, the capabilities reference, on `detach`. Earlier releases
@@ -236,7 +242,7 @@ whether a value comes back. A write to storage often returns nothing, an
 `Effect[()]`, just like a log line, and it still has to be waited for, or a
 read later in the same handler may not see it. Chapter 4 stores state for
 the first time: there, a plain assignment isn't a call at all, and the one
-storage operation that is, `update`, is waited for with `let _ <-`.
+storage operation that is, `update`, is waited for with `do`.
 
 == From outside <ix-guide-03-from-outside>
 
@@ -301,7 +307,9 @@ Here is everything this chapter did to `orders.bynk`:
 Every failure is now something a caller handles, visibly. That is the
 purpose, and it is also more code than a `throw` that nobody catches. A
 handler that calls three fallible functions has three outcomes to map, and
-you will write those matches by hand.
+you will map each one by hand. Written as matches, they nest, one inside
+another. Chapter 8 flattens them with `let … else`, once the shop has enough
+steps to need it.
 
 One error type shared by several functions has a price of its own. When
 `OrderError` grows in later chapters, a `match` on `total`'s result has to

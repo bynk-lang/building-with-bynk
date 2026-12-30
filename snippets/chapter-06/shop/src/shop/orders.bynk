@@ -63,45 +63,36 @@ agent Order {
 		old.status is Cancelled implies new.status is Cancelled
 
 	transition cancelled_only_once_placed:
-		(new.status is Cancelled && !(old.status is Cancelled))
-			implies old.status is Placed
+		new.status is Cancelled implies old.status is Placed | Cancelled
 
 	on call open(wanted: OrderLine) -> Effect[Result[(), OrderError]] {
-		match status {
-			Pending => {
-				line := Some(wanted)
-				status := Opened
-				Ok(())
-			},
-			_ => Err(AlreadyDecided),
+		if status is Pending {
+			line := Some(wanted)
+			status := Opened
+			Ok(())
+		} else {
+			Err(AlreadyDecided)
 		}
 	}
 
 	on call confirm() -> Effect[()] {
-		match status {
-			Opened => {
-				status := Placed
-			},
-			_ => (),
+		if status is Opened {
+			status := Placed
 		}
 	}
 
 	on call reject() -> Effect[()] {
-		match status {
-			Opened => {
-				status := Rejected
-			},
-			_ => (),
+		if status is Opened {
+			status := Rejected
 		}
 	}
 
 	on call cancel() -> Effect[Result[(), OrderError]] {
-		match status {
-			Placed => {
-				status := Cancelled
-				Ok(())
-			},
-			_ => Err(NotPlaced),
+		if status is Placed {
+			status := Cancelled
+			Ok(())
+		} else {
+			Err(NotPlaced)
 		}
 	}
 
@@ -142,7 +133,7 @@ agent Inventory {
 		available >= 0
 
 	on call restock(qty: Quantity) -> Effect[Int] {
-		let _ <- available.update((v) => v + qty)
+		do available.update((v) => v + qty)
 		available
 	}
 
@@ -152,17 +143,12 @@ agent Inventory {
 		let already <- holds.contains(orderRef(order))
 		if already {
 			Ok(())
+		} else if available < qty {
+			Err(Insufficient)
 		} else {
-			if available < qty {
-				Err(Insufficient)
-			} else {
-				let _ <- available.update((v) => v - qty)
-				let _ <- holds.put(orderRef(order), Hold {
-					order: order,
-					qty: qty,
-				})
-				Ok(())
-			}
+			do available.update((v) => v - qty)
+			do holds.put(orderRef(order), Hold { order, qty })
+			Ok(())
 		}
 	}
 
@@ -171,8 +157,8 @@ agent Inventory {
 		match held {
 			None => available,
 			Some(h) => {
-				let _ <- holds.remove(orderRef(order))
-				let _ <- available.update((v) => v + h.qty)
+				do holds.remove(orderRef(order))
+				do available.update((v) => v + h.qty)
 				available
 			},
 		}
@@ -248,11 +234,11 @@ service api from http {
 						)
 						match held {
 							Err(Insufficient) => {
-								let _ <- Order(id).reject()
+								do Order(id).reject()
 								Conflict("out of stock")
 							},
 							Ok(_) => {
-								let _ <- Order(id).confirm()
+								do Order(id).confirm()
 								do Logger
 									.info("order for \(t) cents")
 									.detach()
@@ -297,13 +283,7 @@ service api from http {
 					),
 					Ok(_) => {
 						let _ <- Inventory(v.sku).release(id)
-						Ok(OrderView {
-							id: id,
-							status: "cancelled",
-							sku: v.sku,
-							qty: v.qty,
-							cents: v.cents,
-						})
+						Ok({ ...v, status: "cancelled" })
 					},
 				}
 			},

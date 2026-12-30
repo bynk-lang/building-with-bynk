@@ -32,7 +32,7 @@ agent Inventory {
 		available >= 0
 
 	on call restock(qty: Quantity) -> Effect[Int] {
-		let _ <- available.update((v) => v + qty)
+		do available.update((v) => v + qty)
 		available
 	}
 
@@ -42,30 +42,20 @@ agent Inventory {
 		let already <- holds.contains(orderRef(order))
 		if already {
 			Ok(())
+		} else if available < qty {
+			Err(Insufficient)
 		} else {
-			if available < qty {
-				Err(Insufficient)
-			} else {
-				let _ <- available.update((v) => v - qty)
-				let _ <- holds.put(orderRef(order), Hold {
-					order: order,
-					qty: qty,
-				})
-				Ok(())
-			}
+			do available.update((v) => v - qty)
+			do holds.put(orderRef(order), Hold { order, qty })
+			Ok(())
 		}
 	}
 
 	on call release(order: OrderId) -> Effect[Int] {
-		let held <- holds.get(orderRef(order))
-		match held {
-			None => available,
-			Some(h) => {
-				let _ <- holds.remove(orderRef(order))
-				let _ <- available.update((v) => v + h.qty)
-				available
-			},
-		}
+		let Some(h) <- holds.get(orderRef(order)) else { available }
+		do holds.remove(orderRef(order))
+		do available.update((v) => v + h.qty)
+		available
 	}
 
 	on call level() -> Effect[Int] {

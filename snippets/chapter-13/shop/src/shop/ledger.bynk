@@ -41,15 +41,15 @@ agent Books {
 	store cents: Cell[Int]
 
 	on call placed(qty: Int, amount: Int) -> Effect[()] {
-		let _ <- orders.update((v) => v + 1)
-		let _ <- units.update((v) => v + qty)
-		let _ <- cents.update((v) => v + amount)
+		do orders.update((v) => v + 1)
+		do units.update((v) => v + qty)
+		do cents.update((v) => v + amount)
 	}
 
 	on call cancelled(qty: Int, amount: Int) -> Effect[()] {
-		let _ <- orders.update((v) => v - 1)
-		let _ <- units.update((v) => v - qty)
-		let _ <- cents.update((v) => v - amount)
+		do orders.update((v) => v - 1)
+		do units.update((v) => v - qty)
+		do cents.update((v) => v - amount)
 	}
 
 	on call totals() -> Effect[Totals] {
@@ -72,7 +72,7 @@ service OnPlaced from Events(OrderPlaced) {
 		given Idempotency
 	{
 		let Claim.Claimed <- Idempotency.claim(env.eventId, 7.days) else {}
-		let _ <- Books("main").placed(e.qty, e.qty * e.cents)
+		do Books("main").placed(e.qty, e.qty * e.cents)
 	}
 }
 
@@ -82,7 +82,7 @@ service OnCancelled from Events(OrderCancelled) {
 		given Idempotency
 	{
 		let Claim.Claimed <- Idempotency.claim(env.eventId, 7.days) else {}
-		let _ <- Books("main").cancelled(e.qty, e.qty * e.cents)
+		do Books("main").cancelled(e.qty, e.qty * e.cents)
 	}
 }
 

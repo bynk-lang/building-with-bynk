@@ -35,50 +35,46 @@
  What the customer is buying: one sku, how many, and the agreed price.
  ---
  type OrderLine = {
-@@ -203,7 +222,7 @@
+@@ -194,7 +206,7 @@
  	on PUT("/orders/:id") (id: OrderId, body: OrderLine)
  		-> Effect[HttpResult[OrderView]]
  		by c: Customer
 -		given Logger
 +		given Events, Logger
  	{
- 		match total(body) {
- 			Err(_) => UnprocessableEntity(
-@@ -242,6 +258,14 @@
- 									},
- 									Ok(_) => {
- 										let _ <- Order(id).confirm()
-+										let _ <- Events.emit[OrderPlaced](
-+											OrderPlaced {
-+												orderId: id,
-+												sku: body.sku,
-+												qty: body.qty,
-+												cents: body.cents,
-+											}
-+										)
- 										do Logger
- 											.info("order for \(t) cents")
- 											.detach()
-@@ -277,6 +301,7 @@
+ 		let OrderLine { sku, qty, cents, .. } = body
+ 		let Ok(t) = total(body) else {
+@@ -220,6 +232,12 @@
+ 			},
+ 		}
+ 		do Order(id).confirm()
++		do Events.emit[OrderPlaced](OrderPlaced {
++			orderId: id,
++			sku,
++			qty,
++			cents,
++		})
+ 		do Logger.info("order for \(t) cents").detach()
+ 		Created(OrderView {
+ 			id,
+@@ -242,6 +260,7 @@
  	on POST("/orders/:id/cancel") (id: OrderId)
  		-> Effect[HttpResult[OrderView]]
  		by c: Customer
 +		given Events
  	{
  		let o <- Order(id).view()
- 		match shown(id, o, c.identity) {
-@@ -289,6 +314,14 @@
- 					),
- 					Ok(_) => {
- 						let _ <- Stock.release(v.sku, id)
-+						let _ <- Events.emit[OrderCancelled](
-+							OrderCancelled {
-+								orderId: id,
-+								sku: v.sku,
-+								qty: v.qty,
-+								cents: v.cents,
-+							}
-+						)
- 						Ok(OrderView {
- 							id: id,
- 							status: "cancelled",
+ 		let v = shown(id, o, c.identity)?
+@@ -249,6 +268,12 @@
+ 			Conflict("only a placed order can be cancelled")
+ 		}
+ 		let _ <- Stock.release(v.sku, id)
++		do Events.emit[OrderCancelled](OrderCancelled {
++			orderId: id,
++			sku: v.sku,
++			qty: v.qty,
++			cents: v.cents,
++		})
+ 		Ok({ ...v, status: "cancelled" })
+ 	}
+ 

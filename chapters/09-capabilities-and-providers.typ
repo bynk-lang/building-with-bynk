@@ -98,7 +98,7 @@ about how.#footnote[
 
 #code-listing(
   [The one provider],
-  source-lines(payments, 25, 43),
+  source-lines(payments, 25, 44),
   lang: "bynk",
 )
 
@@ -113,7 +113,8 @@ all.
 an `Option` of a `Secret`, so a missing value is something the provider has to
 handle, not an `undefined` that turns up later. A `Secret` is not a `String`:
 it can't be printed, interpolated or compared with `==`, so the provider asks
-it `s.matches("fake")` instead. It is the same environment a `Bearer`
+it `s.matches("fake")` instead. `which is Some(s) && …` does both tests at once:
+if there is a secret, call it `s` and ask. It is the same environment a `Bearer`
 actor's `secret = "…"` reads, through one door.
 
 #lead-in[
@@ -141,7 +142,7 @@ The `authorise` service is now given a `Processor`, and calls it:
 
 #code-listing(
   [The fake, and the service that uses a processor],
-  source-lines(payments, 44, 64),
+  source-lines(payments, 45, 65),
   lang: "bynk",
 )
 
@@ -179,7 +180,9 @@ to be a provider of its own; it needs to be something the real provider can
 fall back to, and something a test can rely on.
 
 #lead-in[
-In orders, the new failure needs a status of its own:
+`PayError` has a second variant now, so chapter 8's `else match` no longer
+covers every failure, and orders stops compiling. The new one needs a status
+of its own:
 ]
 
 #code-listing(

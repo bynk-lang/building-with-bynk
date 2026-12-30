@@ -9,7 +9,7 @@
  consumes bynk { Logger }
  
  ---
-@@ -288,28 +216,40 @@
+@@ -274,28 +207,40 @@
  						"that order has already been placed"
  					),
  					Ok(_) => {
@@ -20,11 +20,11 @@
 +						let held <- Stock.reserve(body.sku, id, body.qty)
  						match held {
  							Err(Insufficient) => {
- 								let _ <- Order(id).reject()
+ 								do Order(id).reject()
  								Conflict("out of stock")
  							},
  							Ok(_) => {
--								let _ <- Order(id).confirm()
+-								do Order(id).confirm()
 -								do Logger
 -									.info("order for \(t) cents")
 -									.detach()
@@ -43,13 +43,13 @@
 +											body.sku,
 +											id
 +										)
-+										let _ <- Order(id).reject()
++										do Order(id).reject()
 +										UnprocessableEntity(
 +											"payment declined"
 +										)
 +									},
 +									Ok(_) => {
-+										let _ <- Order(id).confirm()
++										do Order(id).confirm()
 +										do Logger
 +											.info("order for \(t) cents")
 +											.detach()

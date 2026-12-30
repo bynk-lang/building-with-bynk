@@ -10,6 +10,7 @@
 }
 
 #let inventory = "../snippets/chapter-08/shop/src/shop/inventory.bynk"
+#let orders = "../snippets/chapter-08/shop/src/shop/orders.bynk"
 
 = Contexts and Service Bindings <contexts-and-service-bindings>
 
@@ -91,7 +92,7 @@ services the context offers:
 
 #code-listing(
   [What inventory offers other contexts],
-  source-lines(inventory, 79, 109),
+  source-lines(inventory, 69, 99),
   lang: "bynk",
 )
 
@@ -134,7 +135,7 @@ payment step:
 ]
 
 #code-listing(
-  [`orders.bynk`, chapter 7 to chapter 8],
+  [`orders.bynk`, with payment added],
   read("../snippets/chapter-08/orders.diff"),
   lang: "diff",
   breakable: true,
@@ -150,6 +151,82 @@ as chapter 2 promised, and so is the result on the way back.
 There is no interface to copy. The orders context is type-checked against the
 inventory context's real services, in the same build, so a renamed parameter
 or a changed return type in one context breaks the build of the other.
+
+== Flattening the pyramid <ix-guide-08-flattening-the-pyramid>
+
+The compiler is happy with that handler, and a reader shouldn't be. It has
+been growing a level at a time since chapter 3, and with payment it is four
+`match`es deep. Every one of them has the same shape: an `Err` arm that ends
+the request, and an `Ok` arm that holds everything else. The step that places
+the order is the furthest from the margin, and the answer to a failed step is
+nowhere near the step.
+
+#lead-in[
+`let … else` says the same thing without the nesting:
+]
+
+#code-listing(
+  [Placing an order, flattened],
+  source-lines(orders, 193, 227),
+  lang: "bynk",
+)
+
+`let Ok(t) = total(body) else { … }` matches the value against the pattern on
+its left. If it fits, `t` is bound for the rest of the handler. If it doesn't,
+the `else` block is the handler's answer and nothing below it runs. With `<-`
+it does the same for the result of an effect, so
+`let Ok(_) <- Stock.reserve(…) else { … }` calls, waits and checks in one
+line.#footnote[
+  The Bynk Book, “Work with `Result` and optional values”: `let … else`.
+]
+
+The first line is a pattern too. It takes the order line apart, as
+`const { sku, qty, cents } = body` would in TypeScript, so the rest can say
+`sku` instead of `body.sku`. The `..` stands for any other fields. Bynk asks
+for it even here, where all three are named, because a pattern on a record
+never breaks when the record gains a field. An `OrderLine` always fits this
+one, so it needs no `else`.
+
+Read down the left margin and you have the order's happy path: total, open,
+reserve, authorise, confirm, answer. Each `else` holds what has to be undone
+if that step fails, beside the step that failed. It is the same program as
+the pyramid, with the same statuses and the same calls in the same order.
+Nothing is skipped, either. Leave out an `else` and the handler doesn't
+compile, because `Ok(_)` doesn't cover every `Result`.
+
+A plain `else` answers every failure alike, as `Err(_)` does in a `match`. For
+stock that is right, because `StockError` has one variant and the customer
+hears `409` whatever went wrong. A payment can fail in ways that need
+different answers, so its step is `else match`, whose arms cover what the
+pattern left over. `Declined` is the only variant today. When chapter 9 adds
+another, this handler stops compiling until it says what the new one means,
+which is the check chapter 4 showed and a plain `else` would have given up.
+
+#lead-in[
+The two routes that look an order up have an even shorter form:
+]
+
+#code-listing(
+  [Looking up and cancelling, flattened],
+  source-lines(orders, 228, 248),
+  lang: "bynk",
+)
+
+Chapter 3 said that `?` has no `Err` to return from a handler. On an `Option`
+it has something better. In a handler that returns an `HttpResult`, `?` unwraps
+a `Some`, and a `None` ends the request with `404 NotFound`, the usual answer
+when the thing asked for isn't there. When `None` should mean anything else,
+use `let … else` and say so.#footnote[
+  The Bynk Book's HTTP reference, “Lifting an `Option` with `?`”.
+]
+
+Inventory's `release` is flattened the same way. So is `shown`, whose pattern
+reaches inside the snapshot to the order line it holds:
+`Some(OrderLine { sku, qty, cents, .. })` fits only an order that has a line,
+and takes that line apart in the same step. From here on the
+shop uses `let … else` wherever one outcome carries on and the others end the
+work, and keeps `match` for a choice between cases that are all worth reading,
+such as the two callers of `GET /stock/:sku`.
 
 == Only through a service <ix-guide-08-only-through-a-service>
 
@@ -323,15 +400,11 @@ Three Workers are three things to deploy, watch and keep in step. Every call
 between them is a network hop and a round of JSON, where it used to be a
 function call. Split along the lines your system really has, and no further.
 
-The placement handler is now six `match`es deep. Each level is a real
-decision, and the compiler makes sure none is missed, but it reads as a
-pyramid. Bynk has no `?` for a handler's `HttpResult`, as chapter 3 showed.
-`let … else` flattens it: `let Ok(_) <- Stock.reserve(…) else { … }` binds
-on success and handles the failure beside the step, so the chain reads top to
-bottom. The shop keeps the nesting, which shows each decision where it's
-made.#footnote[
-  The Bynk Book, “Work with `Result` and optional values”: `let … else`.
-]
+The placement handler has four steps that can fail, and Bynk makes you answer
+for each of them. There is no `?` that turns an `Err` into a status, as
+chapter 3 showed, so `let … else` makes the handler flat but not short. A plain
+`else` also gives up the check on the error's variants, so choosing between it
+and `else match` is a decision to make at each step.
 
 And compensation is yours. The type checker can see that `Stock.reserve`
 returns a `Result` that you handled. It can't see that you released the stock

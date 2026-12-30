@@ -88,48 +88,39 @@ agent Order {
 		old.status is Cancelled implies new.status is Cancelled
 
 	transition cancelled_only_once_placed:
-		(new.status is Cancelled && !(old.status is Cancelled))
-			implies old.status is Placed
+		new.status is Cancelled implies old.status is Placed | Cancelled
 
 	on call open(who: String, wanted: OrderLine)
 		-> Effect[Result[(), OrderError]]
 	{
-		match status {
-			Pending => {
-				owner := who
-				line := Some(wanted)
-				status := Opened
-				Ok(())
-			},
-			_ => Err(AlreadyDecided),
+		if status is Pending {
+			owner := who
+			line := Some(wanted)
+			status := Opened
+			Ok(())
+		} else {
+			Err(AlreadyDecided)
 		}
 	}
 
 	on call confirm() -> Effect[()] {
-		match status {
-			Opened => {
-				status := Placed
-			},
-			_ => (),
+		if status is Opened {
+			status := Placed
 		}
 	}
 
 	on call reject() -> Effect[()] {
-		match status {
-			Opened => {
-				status := Rejected
-			},
-			_ => (),
+		if status is Opened {
+			status := Rejected
 		}
 	}
 
 	on call cancel() -> Effect[Result[(), OrderError]] {
-		match status {
-			Placed => {
-				status := Cancelled
-				Ok(())
-			},
-			_ => Err(NotPlaced),
+		if status is Placed {
+			status := Cancelled
+			Ok(())
+		} else {
+			Err(NotPlaced)
 		}
 	}
 
@@ -173,20 +164,20 @@ The customer's view of an order: `None` for an order that was never
 opened, or that belongs to someone else, so a stranger can't tell which.
 ---
 fn shown(id: OrderId, o: Snapshot, who: CustomerId) -> Option[OrderView] {
-	match o.line {
-		None => None,
-		Some(l) => if o.owner == who {
-			Some(OrderView {
-				id: id,
-				status: name(o.status),
-				owner: o.owner,
-				sku: l.sku,
-				qty: l.qty,
-				cents: l.cents,
-			})
-		} else {
-			None
-		},
+	let Snapshot { status, owner, line: Some(OrderLine { sku, qty, cents, .. }), .. } = o else {
+		None
+	}
+	if owner == who {
+		Some(OrderView {
+			id,
+			status: name(status),
+			owner,
+			sku,
+			qty,
+			cents,
+		})
+	} else {
+		None
 	}
 }
 
@@ -205,57 +196,34 @@ service api from http {
 		by c: Customer
 		given Logger
 	{
-		match total(body) {
-			Err(_) => UnprocessableEntity(
-				"the order comes to more than 100,000.00"
-			),
-			Ok(t) => {
-				let opened <- Order(id).open(c.identity, body)
-				match opened {
-					Err(_) => Conflict(
-						"that order has already been placed"
-					),
-					Ok(_) => {
-						let held <- Stock.reserve(body.sku, id, body.qty)
-						match held {
-							Err(Insufficient) => {
-								let _ <- Order(id).reject()
-								Conflict("out of stock")
-							},
-							Ok(_) => {
-								let paid <- Pay.authorise(id, body.cents)
-								match paid {
-									Err(Declined) => {
-										let _ <- Stock.release(
-											body.sku,
-											id
-										)
-										let _ <- Order(id).reject()
-										UnprocessableEntity(
-											"payment declined"
-										)
-									},
-									Ok(_) => {
-										let _ <- Order(id).confirm()
-										do Logger
-											.info("order for \(t) cents")
-											.detach()
-										Created(OrderView {
-											id: id,
-											status: "placed",
-											owner: c.identity,
-											sku: body.sku,
-											qty: body.qty,
-											cents: body.cents,
-										})
-									},
-								}
-							},
-						}
-					},
-				}
+		let OrderLine { sku, qty, cents, .. } = body
+		let Ok(t) = total(body) else {
+			UnprocessableEntity("the order comes to more than 100,000.00")
+		}
+		let Ok(_) <- Order(id).open(c.identity, body) else {
+			Conflict("that order has already been placed")
+		}
+		let Ok(_) <- Stock.reserve(sku, id, qty) else {
+			do Order(id).reject()
+			Conflict("out of stock")
+		}
+		let Ok(_) <- Pay.authorise(id, cents) else match {
+			Err(Declined) => {
+				let _ <- Stock.release(sku, id)
+				do Order(id).reject()
+				UnprocessableEntity("payment declined")
 			},
 		}
+		do Order(id).confirm()
+		do Logger.info("order for \(t) cents").detach()
+		Created(OrderView {
+			id,
+			status: "placed",
+			owner: c.identity,
+			sku,
+			qty,
+			cents,
+		})
 	}
 
 	on GET("/orders/:id") (id: OrderId)
@@ -263,10 +231,7 @@ service api from http {
 		by c: Customer
 	{
 		let o <- Order(id).view()
-		match shown(id, o, c.identity) {
-			None => NotFound,
-			Some(v) => Ok(v),
-		}
+		Ok(shown(id, o, c.identity)?)
 	}
 
 	on POST("/orders/:id/cancel") (id: OrderId)
@@ -274,28 +239,12 @@ service api from http {
 		by c: Customer
 	{
 		let o <- Order(id).view()
-		match shown(id, o, c.identity) {
-			None => NotFound,
-			Some(v) => {
-				let r <- Order(id).cancel()
-				match r {
-					Err(_) => Conflict(
-						"only a placed order can be cancelled"
-					),
-					Ok(_) => {
-						let _ <- Stock.release(v.sku, id)
-						Ok(OrderView {
-							id: id,
-							status: "cancelled",
-							owner: v.owner,
-							sku: v.sku,
-							qty: v.qty,
-							cents: v.cents,
-						})
-					},
-				}
-			},
+		let v = shown(id, o, c.identity)?
+		let Ok(_) <- Order(id).cancel() else {
+			Conflict("only a placed order can be cancelled")
 		}
+		let _ <- Stock.release(v.sku, id)
+		Ok({ ...v, status: "cancelled" })
 	}
 
 	on PUT("/stock/:sku") (sku: Sku, body: StockRequest)

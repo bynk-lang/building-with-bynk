@@ -35,9 +35,10 @@ provides Processor = CardProcessor given Secrets {
 		cents: Int
 	) -> Effect[Result[String, PayError]] {
 		let which <- Secrets.get("PAYMENTS_PROCESSOR")
-		match which {
-			Some(s) if s.matches("fake") => fakeCharge(reference, cents),
-			_ => Err(Unavailable),
+		if which is Some(s) && s.matches("fake") {
+			fakeCharge(reference, cents)
+		} else {
+			Err(Unavailable)
 		}
 	}
 }
