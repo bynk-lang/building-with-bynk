@@ -180,9 +180,12 @@ line.#footnote[
   The Bynk Book, “Work with `Result` and optional values”: `let … else`.
 ]
 
-The first line is a pattern too. It takes the order line apart, so the rest
-can say `sku` instead of `body.sku`. An `OrderLine` always fits it, so it needs
-no `else`.
+The first line is a pattern too. It takes the order line apart, as
+`const { sku, qty, cents } = body` would in TypeScript, so the rest can say
+`sku` instead of `body.sku`. The `..` stands for any other fields. Bynk asks
+for it even here, where all three are named, because a pattern on a record
+never breaks when the record gains a field. An `OrderLine` always fits this
+one, so it needs no `else`.
 
 Read down the left margin and you have the order's happy path: total, open,
 reserve, authorise, confirm, answer. Each `else` holds what has to be undone
@@ -217,7 +220,10 @@ use `let … else` and say so.#footnote[
   The Bynk Book's HTTP reference, “Lifting an `Option` with `?`”.
 ]
 
-`shown` and inventory's `release` are flattened the same way. From here on the
+Inventory's `release` is flattened the same way. So is `shown`, whose pattern
+reaches inside the snapshot to the order line it holds:
+`Some(OrderLine { sku, qty, cents, .. })` fits only an order that has a line,
+and takes that line apart in the same step. From here on the
 shop uses `let … else` wherever one outcome carries on and the others end the
 work, and keeps `match` for a choice between cases that are all worth reading,
 such as the two callers of `GET /stock/:sku`.

@@ -202,7 +202,7 @@ the decrement as an assignment, the way you would in TypeScript:
 
 #code-listing(
   [Read, subtract, write],
-  source-lines("../snippets/chapter-06/self-reference/src/shop/orders.bynk", 127, 134),
+  source-lines("../snippets/chapter-06/self-reference/src/shop/orders.bynk", 125, 134),
   lang: "bynk",
 )
 
