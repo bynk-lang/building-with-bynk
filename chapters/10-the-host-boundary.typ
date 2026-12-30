@@ -136,7 +136,7 @@ provider gains a real branch:
 
 #code-listing(
   [`CardProcessor`, now with a gateway],
-  source-lines(payments, 26, 54),
+  source-lines(payments, 26, 53),
   lang: "bynk",
 )
 
@@ -182,7 +182,7 @@ First, what a payment can be, and what a notice is:
 
 #code-listing(
   [A payment's states, and a notice],
-  source-lines(payments, 68, 94),
+  source-lines(payments, 67, 93),
   lang: "bynk",
 )
 
@@ -192,7 +192,7 @@ Then a `Payment` agent, keyed by the processor's authorisation id:
 
 #code-listing(
   [The payment],
-  source-lines(payments, 95, 145),
+  source-lines(payments, 94, 142),
   lang: "bynk",
   breakable: true,
 )
@@ -209,7 +209,7 @@ Which notices may move which status is a pure function:
 
 #code-listing(
   [The processor's events, and where they lead],
-  source-lines(payments, 152, 169),
+  source-lines(payments, 149, 166),
   lang: "bynk",
 )
 
@@ -219,7 +219,7 @@ And `authorise` now records each payment it takes:
 
 #code-listing(
   [Recording an authorisation],
-  source-lines(payments, 180, 201),
+  source-lines(payments, 177, 198),
   lang: "bynk",
 )
 
@@ -232,7 +232,7 @@ a new kind:
 
 #code-listing(
   [A signed webhook],
-  source-lines(payments, 202, 246),
+  source-lines(payments, 199, 243),
   lang: "bynk",
   breakable: true,
 )

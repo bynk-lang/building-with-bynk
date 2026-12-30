@@ -130,7 +130,7 @@ needs.
 `claim` is its one-step answer to "have I seen this id?". The first call for a
 key returns `Claimed`, and every later call within `expiresAfter` (here seven
 days) returns `AlreadyClaimed`. The handler binds the `Claimed` case with
-`let ... <- ... else`, so a repeat takes the `else` arm, which does nothing,
+chapter 8's `let … else`, so a repeat takes the `else` arm, which does nothing,
 and the order is counted once. Keys are scoped to the handler that uses them,
 so `OnPlaced` and `OnCancelled` can't collide even if they see the same id.
 

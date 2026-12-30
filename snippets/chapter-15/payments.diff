@@ -1,6 +1,6 @@
 --- a/src/shop/payments.bynk
 +++ b/src/shop/payments.bynk
-@@ -186,19 +186,20 @@
+@@ -181,19 +181,20 @@
  
  ---
  Authorise a charge for an order, and record the payment so the processor's
@@ -20,8 +20,8 @@
 +		let r <- Processor.charge(reference, amount)
  		match r {
  			Ok(id) => {
--				let _ <- Payment(id).authorised(reference, cents)
-+				let _ <- Payment(id).authorised(reference, amount)
+-				do Payment(id).authorised(reference, cents)
++				do Payment(id).authorised(reference, amount)
  				Ok(id)
  			},
  			Err(e) => Err(e),

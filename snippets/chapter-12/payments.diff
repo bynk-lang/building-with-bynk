@@ -23,16 +23,16 @@
  		reference: String,
  		cents: Int
 @@ -46,7 +47,12 @@
- 				match r {
- 					Ok(id) => Ok(id),
- 					Err(GatewayError.Declined) => Err(PayError.Declined),
--					Err(_) => Err(PayError.Unavailable),
-+					Err(_) => {
-+						let _ <- Logger.error(
-+							"processor unavailable for \(reference)"
-+						)
-+						Err(PayError.Unavailable)
-+					},
- 				}
- 			},
+ 			match r {
+ 				Ok(id) => Ok(id),
+ 				Err(GatewayError.Declined) => Err(PayError.Declined),
+-				Err(_) => Err(PayError.Unavailable),
++				Err(_) => {
++					do Logger.error(
++						"processor unavailable for \(reference)"
++					)
++					Err(PayError.Unavailable)
++				},
+ 			}
  		}
+ 	}

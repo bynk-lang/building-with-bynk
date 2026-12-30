@@ -7,11 +7,11 @@ chapter-04/orders.diff	chapter-03/shop	chapter-04/shop	src/shop/orders.bynk	all
 chapter-05/orders.diff	chapter-04/shop	chapter-05/shop	src/shop/orders.bynk	all
 chapter-06/inventory.diff	chapter-05/shop	chapter-06/shop	src/shop/orders.bynk	3,4,5
 chapter-06/broken-cancel.diff	chapter-06/shop	chapter-06/broken-cancel	src/shop/orders.bynk	1
-chapter-07/routes.diff	chapter-06/shop	chapter-07/shop	src/shop/orders.bynk	10,11,13
-chapter-08/orders.diff	chapter-07/shop	chapter-08/shop	src/shop/orders.bynk	1,3
+chapter-07/routes.diff	chapter-06/shop	chapter-07/shop	src/shop/orders.bynk	10,11,12
+chapter-08/orders.diff	chapter-07/shop	chapter-08/nested	src/shop/orders.bynk	1,3
 chapter-09/orders.diff	chapter-08/shop	chapter-09/shop	src/shop/orders.bynk	all
 chapter-12/payments.diff	chapter-11/shop	chapter-12/shop	src/shop/payments.bynk	all
-chapter-13/orders.diff	chapter-12/shop	chapter-13/shop	src/shop/orders.bynk	1,2,3,5,6,7
+chapter-13/orders.diff	chapter-12/shop	chapter-13/shop	src/shop/orders.bynk	1,2,4,5,6,7
 chapter-15/schema-lock.diff	chapter-14/shop	chapter-15/shop	bynk.schema.lock	all
 chapter-15/orders.diff	chapter-14/shop	chapter-15/shop	src/shop/orders.bynk	all
 chapter-15/payments.diff	chapter-14/shop	chapter-15/shop	src/shop/payments.bynk	all

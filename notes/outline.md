@@ -96,8 +96,9 @@ the issue, as `brief.md` asks.
    `exports transparent`, `on call` services with `by c: Caller`, `consumes … as`;
    a service coordinates and an agent owns state (an agent may call another
    context; the shop chooses not to). Compensation by hand and why it isn't
-   crash-safe; sagas are planned; chapter 14's sweeper. `let … else` named as
-   the way to flatten the placement handler. Refusals: another context's agent
+   crash-safe; sagas are planned; chapter 14's sweeper. The placement handler
+   grows into a pyramid (`chapter-08/nested`), then `let … else` flattens it;
+   `else match` where the reason matters. Later chapters keep the flat form. Refusals: another context's agent
    (`bynk.consumes.unknown_service`) and a `consumes` cycle. Beside an existing
    Worker: `Foreign` actors, the typed `bynk-client.ts`, and the experimental
    `Service` capability. Internal calls are signed per pair of contexts, so

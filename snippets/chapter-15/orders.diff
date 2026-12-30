@@ -8,20 +8,20 @@
  }
  
  event OrderCancelled = {
-@@ -242,7 +243,7 @@
- 								Conflict("out of stock")
- 							},
- 							Ok(_) => {
--								let paid <- Pay.authorise(id, body.cents)
-+								let paid <- Pay.authorise(id, t)
- 								match paid {
- 									Err(why) => {
- 										let _ <- Stock.release(body.sku, id)
-@@ -280,6 +281,7 @@
- 														sku: body.sku,
- 														qty: body.qty,
- 														cents: body.cents,
-+														customer: c.identity,
- 													}
- 												)
- 												do Logger
+@@ -219,7 +220,7 @@
+ 			do Order(id).reject()
+ 			Conflict("out of stock")
+ 		}
+-		let Ok(_) <- Pay.authorise(id, cents) else match {
++		let Ok(_) <- Pay.authorise(id, t) else match {
+ 			Err(why) => {
+ 				let _ <- Stock.release(sku, id)
+ 				do Order(id).reject()
+@@ -244,6 +245,7 @@
+ 			sku,
+ 			qty,
+ 			cents,
++			customer: c.identity,
+ 		})
+ 		do Logger.info("order for \(t) cents").detach()
+ 		Created(OrderView {

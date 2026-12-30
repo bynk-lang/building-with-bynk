@@ -109,7 +109,7 @@ becomes a record, with the time the order was opened. The store field is now
   [A migration step for `Order`],
   source-lines("../snippets/chapter-15/migrate/src/shop/orders.bynk", 92, 107)
     + "\n\n"
-    + source-lines("../snippets/chapter-15/migrate/src/shop/orders.bynk", 129, 135),
+    + source-lines("../snippets/chapter-15/migrate/src/shop/orders.bynk", 128, 134),
   lang: "bynk",
   breakable: true,
 )
@@ -232,7 +232,7 @@ registry checks rather than trusts.
 
 == Calls between contexts <ix-guide-15-calls-between-contexts>
 
-Since chapter 8, orders has asked payments to authorise `body.cents`: the
+Since chapter 8, orders has asked payments to authorise `cents`: the
 price of one unit. An order for three widgets at 25.00 authorised 25.00. The
 fake processor never noticed, and neither did a test, because nothing
 compared the charge with the order's total.

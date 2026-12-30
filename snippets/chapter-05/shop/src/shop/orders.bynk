@@ -79,7 +79,7 @@ agent Inventory {
 	store holds: Map[String, Hold]
 
 	on call restock(qty: Quantity) -> Effect[Int] {
-		let _ <- available.update((v) => v + qty)
+		do available.update((v) => v + qty)
 		available
 	}
 
@@ -89,17 +89,12 @@ agent Inventory {
 		let already <- holds.contains(orderRef(order))
 		if already {
 			Ok(())
+		} else if available < qty {
+			Err(Insufficient)
 		} else {
-			if available < qty {
-				Err(Insufficient)
-			} else {
-				let _ <- available.update((v) => v - qty)
-				let _ <- holds.put(orderRef(order), Hold {
-					order: order,
-					qty: qty,
-				})
-				Ok(())
-			}
+			do available.update((v) => v - qty)
+			do holds.put(orderRef(order), Hold { order, qty })
+			Ok(())
 		}
 	}
 

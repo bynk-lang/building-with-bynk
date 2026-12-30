@@ -76,7 +76,7 @@ Then the agent:
 
 #code-listing(
   [The stock of one product],
-  source-lines(orders, 69, 113),
+  source-lines(orders, 69, 108),
   lang: "bynk",
 )
 
@@ -87,7 +87,7 @@ Object, and products never wait for each other.
 differently. `available.update((v) => v + qty)` applies a function to the
 current value, which is what a counter wants: you don't read, add and write
 back. Unlike `:=`, `update` is a call into storage, an `Effect[()]`, and
-`let _ <-` waits for it. That is chapter 3's warning about writes, now with a
+`do` waits for it. That is chapter 3's warning about writes, now with a
 write to point at. Reading `available` afterwards gives the new value:
 a handler reads its own writes, though none of them is stored until it
 returns.
@@ -106,6 +106,8 @@ returns `Ok` without taking more, so a client that retries a request it
 isn't sure arrived reserves once. Only then does it check the count, move the
 units and record the hold. All of it commits together when `reserve`
 returns, which is the transaction the TypeScript version opened by hand.
+`Hold { order, qty }` is short for `Hold { order: order, qty: qty }`: as in
+TypeScript, a field whose value has the field's own name is written once.
 
 #lead-in[
 The map is keyed by the order id as text, not by the `OrderId` itself. That
@@ -169,7 +171,7 @@ The `PUT` handler now reserves stock once the order is open:
 
 #code-listing(
   [Opening, then reserving],
-  source-lines(orders, 134, 149),
+  source-lines(orders, 129, 144),
   lang: "bynk",
 )
 

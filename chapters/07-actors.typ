@@ -95,7 +95,7 @@ order remembers whose it is:
 
 #code-listing(
   [The order records its owner],
-  source-lines(orders, 91, 104),
+  source-lines(orders, 90, 102),
   lang: "bynk",
 )
 
@@ -127,7 +127,7 @@ identity:
 
 #code-listing(
   [Showing an order only to its owner],
-  source-lines(orders, 242, 272),
+  source-lines(orders, 228, 258),
   lang: "bynk",
 )
 

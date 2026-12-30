@@ -78,24 +78,24 @@ The agent, with its states and its rules:
 
 #code-listing(
   [The order, with a lifecycle],
-  source-lines(orders, 48, 114),
+  source-lines(orders, 48, 105),
   lang: "bynk",
 )
 
 `store status: Cell[Status] = Pending` makes the field a state machine. The
-initialiser names the start state, a `match` on `status` reads the current one,
-and an assignment moves it.
+initialiser names the start state, `status is Pending` asks whether the current
+one is a particular variant, and an assignment moves it.
 
-`open` and `cancel` guard their moves with a `match`, and return an error from
-any state they shouldn't move from. Both end in a `_` arm, so a sixth state
-added later would fall into the error. Name every state instead when you want
-the compiler to make you decide.
+`open` and `cancel` guard their moves with an `if`, and return an error from
+any state they shouldn't move from. A sixth state added later would fall into
+the `else`. Use a `match` that names every state instead when you want the
+compiler to make you decide.
 
 `confirm` and `reject` guard their moves too, but quietly: each moves an
-`Opened` order and leaves any other as it is. The `PUT` handler calls exactly
-one of them, once, straight after `open`, so no caller needs to hear that a
-move didn't happen, and they return `()` rather than an error. The guard is
-there because the compiler asks for it, which is what the `transition`
+`Opened` order and leaves any other as it is. The `PUT`
+handler calls exactly one of them, once, straight after `open`, so no caller
+needs to hear that a move didn't happen, and an `if` with no `else` gives back
+just `()`. The guard is there because the compiler asks for it, which is what the `transition`
 declarations are for.
 
 == Transitions <ix-guide-06-transitions>
@@ -108,7 +108,9 @@ makes after its first.#footnote[
 ] `rejected_is_final` says that an order that was rejected is still rejected
 afterwards; `cancelled_is_final` says the same for a cancelled one; and
 `cancelled_only_once_placed` says that an order becomes `Cancelled` only from
-`Placed`.
+`Placed`. Its `Placed | Cancelled` names `Cancelled` too because a cancelled
+order may be committed again without moving, and that commit is checked like
+any other.
 
 They are enforced by the runtime, at the commit. Bynk doesn't decide which
 assignments to `status` are legal: any `Status` can be assigned to it. What it
@@ -120,7 +122,7 @@ The compiler reads the handlers as well, and warns about a move a `transition`
 would refuse. Write `confirm` as a bare `status := Placed` and it says that
 `confirm()` can move `status` from `Rejected` to `Placed`, which
 `rejected_is_final` refuses at commit (`bynk.transition.may_violate`). The
-`match` is the answer: guarded to `Opened`, `confirm` can only move an opened
+`if` is the answer: guarded to `Opened`, `confirm` can only move an opened
 order, and the warning goes. A warning isn't a proof for every caller, though.
 If some future handler, or some future caller of `confirm`, still moved a
 rejected order on, the commit-time check would be the one to catch it.
@@ -137,7 +139,7 @@ Placing an order now decides it either way:
 
 #code-listing(
   [Deciding the order],
-  source-lines(orders, 248, 267),
+  source-lines(orders, 234, 253),
   lang: "bynk",
 )
 
@@ -147,13 +149,14 @@ And a placed order can be cancelled, which gives its stock back:
 
 #code-listing(
   [Cancelling an order],
-  source-lines(orders, 284, 311),
+  source-lines(orders, 270, 291),
   lang: "bynk",
 )
 
 `shown` and `OrderView` turn a `Snapshot` into what the customer sees, with the
 status as a word. `None` means the order was never opened, and that is a
-`404`.
+`404`. `{ ...v, status: "cancelled" }` is a copy of `v` with one field changed,
+as an object spread is in TypeScript.
 
 #lead-in[
 Cancelling releases the order's hold, so `Inventory` needs a `release`. It also
@@ -199,7 +202,7 @@ the decrement as an assignment, the way you would in TypeScript:
 
 #code-listing(
   [Read, subtract, write],
-  source-lines("../snippets/chapter-06/self-reference/src/shop/orders.bynk", 128, 138),
+  source-lines("../snippets/chapter-06/self-reference/src/shop/orders.bynk", 127, 134),
   lang: "bynk",
 )
 

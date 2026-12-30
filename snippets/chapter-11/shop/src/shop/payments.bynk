@@ -39,16 +39,15 @@ provides Processor = CardProcessor given Gateway, Secrets {
 		cents: Int
 	) -> Effect[Result[String, PayError]] {
 		let which <- Secrets.get("PAYMENTS_PROCESSOR")
-		match which {
-			Some(s) if s.matches("fake") => fakeCharge(reference, cents),
-			_ => {
-				let r <- Gateway.authorise(reference, cents)
-				match r {
-					Ok(id) => Ok(id),
-					Err(GatewayError.Declined) => Err(PayError.Declined),
-					Err(_) => Err(PayError.Unavailable),
-				}
-			},
+		if which is Some(s) && s.matches("fake") {
+			fakeCharge(reference, cents)
+		} else {
+			let r <- Gateway.authorise(reference, cents)
+			match r {
+				Ok(id) => Ok(id),
+				Err(GatewayError.Declined) => Err(PayError.Declined),
+				Err(_) => Err(PayError.Unavailable),
+			}
 		}
 	}
 }
@@ -124,14 +123,12 @@ agent Payment {
 		if seen {
 			Ok(status)
 		} else {
-			match after(status, n.event) {
-				None => Err(Unexpected),
-				Some(next) => {
-					let _ <- notices.append(n)
-					status := next
-					Ok(next)
-				},
+			let Some(next) = after(status, n.event) else {
+				Err(Unexpected)
 			}
+			do notices.append(n)
+			status := next
+			Ok(next)
 		}
 	}
 
@@ -192,7 +189,7 @@ service authorise {
 		let r <- Processor.charge(reference, cents)
 		match r {
 			Ok(id) => {
-				let _ <- Payment(id).authorised(reference, cents)
+				do Payment(id).authorised(reference, cents)
 				Ok(id)
 			},
 			Err(e) => Err(e),

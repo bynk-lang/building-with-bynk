@@ -1,6 +1,6 @@
 --- a/src/shop/orders.bynk
 +++ b/src/shop/orders.bynk
-@@ -54,6 +54,68 @@
+@@ -54,6 +54,63 @@
  	}
  }
  
@@ -29,7 +29,7 @@
 +	store holds: Map[String, Hold]
 +
 +	on call restock(qty: Quantity) -> Effect[Int] {
-+		let _ <- available.update((v) => v + qty)
++		do available.update((v) => v + qty)
 +		available
 +	}
 +
@@ -39,17 +39,12 @@
 +		let already <- holds.contains(orderRef(order))
 +		if already {
 +			Ok(())
++		} else if available < qty {
++			Err(Insufficient)
 +		} else {
-+			if available < qty {
-+				Err(Insufficient)
-+			} else {
-+				let _ <- available.update((v) => v - qty)
-+				let _ <- holds.put(orderRef(order), Hold {
-+					order: order,
-+					qty: qty,
-+				})
-+				Ok(())
-+			}
++			do available.update((v) => v - qty)
++			do holds.put(orderRef(order), Hold { order, qty })
++			Ok(())
 +		}
 +	}
 +
@@ -69,7 +64,7 @@
  service api from http {
  	on PUT("/orders/:id") (id: OrderId, body: OrderLine)
  		-> Effect[HttpResult[OrderLine]]
-@@ -71,8 +133,19 @@
+@@ -71,8 +128,19 @@
  						"that order has already been placed"
  					),
  					Ok(_) => {
@@ -91,7 +86,7 @@
  					},
  				}
  			},
-@@ -89,4 +162,20 @@
+@@ -89,4 +157,20 @@
  			Some(l) => Ok(l),
  		}
  	}
